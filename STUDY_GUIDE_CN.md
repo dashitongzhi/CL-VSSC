@@ -14,7 +14,7 @@
    - 被调量：当前聚类违反 Ky Fan 完美 $c$ 连通分量定理的迹偏差 $J_{\mathrm{spec}}(t) = \operatorname{Tr}(F^\top L(S) F)$；
    - 控制律：设定安全阈值 $\epsilon_{\mathrm{spec}}=0.02$，经由预热延时（$t \ge 15$）和上下限幅的离散对偶积分器更新 $\mu(t+1) = \operatorname{clip}(\mu(t) + \eta_\mu(J_{\mathrm{spec}}(t+1) - \epsilon_{\mathrm{spec}}),\; 0,\; \mu_{\max})$，再对跨簇虚假弱连边按谱距离平方 $H_{ij}=\|\hat{f}_i-\hat{f}_j\|_2^2$ 进行非负修剪 $\tilde{S}_{\mathrm{tgt}}$ 并做指数滑动平均（EMA）平滑执行 $S(t+1) = (1-\eta_S)S(t) + \eta_S \hat{S}_{\mathrm{tgt}}(t)$。
 3. **外环传感器与 PI 单纯形控制器（Eq. 3 – Eq. 6）**：
-   - **传感器（Eq. 4）**：$e_v(t) = \frac{1}{c_{\mathrm{norm},v}}\frac{1}{c} J_{\mathrm{spec},v} + \frac{\gamma_{\mathrm{cons}}}{c}\operatorname{Tr}(F^\top L_v F) + \gamma_{\mathrm{rec}} \tilde{r}_v(t)$。当 $c_{\mathrm{norm},v}=1$ 时即 **Smooth PI**；当基于**列随机置换洗牌零基线**取 $c_{\mathrm{norm},v} = \max(0.05, c_v^{\mathrm{null}})$ 时即 **Null-SNR PI**（校准通道固有维度信噪比偏差）。
+   - **传感器（Eq. 4）**：$e_v(t) = \frac{1}{c_{\mathrm{norm},v}}\frac{1}{c} J_{\mathrm{spec},v} + \frac{\gamma_{\mathrm{cons}}}{c}\operatorname{Tr}(F^\top L_v F) + \gamma_{\mathrm{rec}} \tilde{r}_v(t)$。当 $c_{\mathrm{norm},v}=1$ 时即 **Smooth PI**；当基于**列随机置换洗牌零基线**取 $c_{\mathrm{norm},v} = \max(0.15, c_v^{\mathrm{null}})$ 时即 **Null-SNR PI**（校准通道固有维度信噪比偏差）。
    - **带泄露阻尼积分器的 PI 镜像下降控制器（Eq. 5，核心控制律！）**：
      $$I_v(t+1) = (1-\beta_I) I_v(t) + \beta_I d_v(t), \quad w_v(t+1) = \frac{w_v(t)^{1-\eta_w}\exp\!\left(-\frac{\eta_w}{\tau}\bar{u}_v(t+1)\right)}{\sum_{j=1}^V w_j(t)^{1-\eta_w}\exp\!\left(-\frac{\eta_w}{\tau}\bar{u}_j(t+1)\right)}$$
      - $(1-\beta_I)$ 泄露因子（$\beta_I=0.40$）等价于**抗积分饱和（Anti-Windup）与 BIBO 一阶低通滤波**：满足 $0 \le I_v(t) \le \max_{0 \le s < t} d_v(s)$，避免初期基底未稳定时的瞬态尖峰把积分器锁死，同时稳态严格收敛到 $I_v^* = d_v^*$；
@@ -48,7 +48,7 @@ $$\|\sin\Theta(F^*, F_\infty)\|_F \le \frac{2\sqrt{c}}{\Delta\lambda_c^* - \Delt
 
 - **为什么说“双环非联手不可”？**
   - **外环 PI 管分子**：把故障传感器注入的图拉普拉斯扰动 $\Delta_L$ 通过指数项 $e^{-\frac{1+\kappa_I}{\tau}\Delta e_b}$ 硬生生压缩到接近 `0`（如 `0.002` Null-SNR）；
-  - **内环对偶控制 $\mu(t)$ 管分母**：EMA 状态更新保证对称压缩率 $(1-\eta_S)$，使系统满足 Sontag **输入-状态稳定性（ISS）**（收敛到终值误差球 $\Delta_\infty$），同时对偶修剪放大安全谱间隙 $\Delta\lambda_c^*$，扩大分母 $\Delta\lambda_c^* - \Delta_\infty$！两者配合才能从分子分母双向锁死特征子空间角度失真。
+  - **内环对偶控制 $\mu(t)$ 管分母**：EMA 状态更新保证谱范数偏差 $\|L(S(t)) - L^*\|_2$ 满足 $(1-\eta_S)$ 对称收缩率，使系统满足 Sontag **局部输入-状态稳定性（ISS）**（收敛到终值误差球 $\Delta_\infty$），同时对偶修剪放大安全谱间隙 $\Delta\lambda_c^*$，扩大分母 $\Delta\lambda_c^* - \Delta_\infty$！两者配合才能从分子分母双向锁死特征子空间角度失真（175 次全扰动审计全部非空洞成立）。
 
 ---
 
@@ -64,7 +64,7 @@ $$\|\sin\Theta(F^*, F_\infty)\|_F \le \frac{2\sqrt{c}}{\Delta\lambda_c^* - \Delt
 
 ---
 
-## 第四章 上交 816 自动控制复试高频问答 8 题（完整答辩口径）
+## 第四章 上交 816 自动控制复试高频问答 10 题（完整答辩口径）
 
 1. **Q1：用自控标准框图术语介绍你的系统：Plant、Sensor、Actuator、Controller 分别是什么？**  
    - 被控对象（Plant）是 Stiefel 正交潜空间演化模块；传感器（Sensor）是观测割违反率 + 共识一致率 + 自由度校验残差 $e_v(t)$；执行器（Actuator）是单纯形加权融合及跨簇边修剪单元；双闭环控制器分别为外环带泄露积分的单纯形 PI 镜像下降控制器与内环对偶 Ky Fan 积分器 $\mu(t)$。
@@ -87,3 +87,7 @@ $$\|\sin\Theta(F^*, F_\infty)\|_F \le \frac{2\sqrt{c}}{\Delta\lambda_c^* - \Delt
    - **理论对接（Online Feedback Optimization, Hauswirth et al., *Annual Reviews in Control* 2024）**：把迭代算法视作与被控对象实时闭环的反馈控制器，有效环路增益 $K_{\mathrm{eff}} = K_p(1+\kappa_I) = \frac{\eta_w}{\tau}(1+\kappa_I)$ 越大，Prop. 3 界分子衰减越快，但增益过高会突破离散小增益收缩域引发振荡甚至单模态锁死。
    - **稳定裕度相图（Fig. 6a–b，`results_v4/pi_stability_phase_v4.csv` 536 点）**：将镜像下降步长等价映射为经典比例增益 $K_p = \eta_w/\tau \in [0.25, 40.0]$ 与积分比 $\kappa_I = K_i/K_p \in [0, 10]$。当 $K_p \le 1.0$ 且 $\kappa_I$ 过小时进入 **欠驱动区（Under-Actuated）**（$w_{\mathrm{mRNA}}>0.05$）；当 $K_p \ge 6\text{--}10$ 或 $K_i/K_p \ge 4\text{--}10$（出现 $\Delta\mathcal{V}>0$）时进入 **过增益坍缩/失稳区（Collapse / Unstable）**；二者之间是带非单调振荡的 **过渡振荡带（Oscillatory）**，而默认参数 $(K_p=1.5, \kappa_I=0.35)$ 稳居 **阻尼收敛稳定域（Convergent）** 内部（BIC $4$ 步、KIRC $5$ 步收敛）。死区 $\delta_{\mathrm{dz}} \in \{0, 0.05, 0.14, 0.25\}$ 增大时，98 点公共网格中的失稳点数从 `56 -> 31 -> 1 -> 0` 下降，但欠驱动停滞区从 `13 -> 21` 扩大，直观验证了经典控制中“稳定裕度 vs 稳态灵敏度”的折中边界。
    - **超大规模线性扩展与中途阶跃自愈（Fig. 6c–d，`scale_200k_v4.csv` & `fault_self_healing_200k_v4.csv`）**：在 `A100-SXM4-80GB` 上从 `GSE194122` 真实 `90,261` 细胞扩展至 `GSE194122-Expanded` `300,000` 细胞（$>100\text{k}$ 切换 `MiniBatchKMeans`），峰值显存呈 $\mathcal{O}(N^{0.9955})$ 严格线性增长（`594.8 MB -> 17,546.7 MB` Smooth PI；`300k` 耗时 `53.56 s` / Local PI `52.98 s`）。在 $N=200{,}000$ 规模下于 $t=10$ 注入中途阶跃 ADT 故障（$\sigma=3.0, 50\%$ 丢弃），`Smooth / Null-SNR / Local PI` 均在 **7 次迭代（`3.82 s / 5.20 s / 6.03 s`）内完成 90% 自愈**（`ARI` 分别为 `0.174 / 0.195 / 0.203`），而 `DZ-PI`（$\delta_{\mathrm{dz}}=0.14$）停滞在 `0.500`（`ARI 0.136`），复现了 Prop. 2 死区阻塞与 Prop. 3 小增益 ISS 结论。
+10. **Q10（命题 1–3 数值紧致性审计与单细胞多尺度统计检验，`results_v4/` Fig. S1 & Table S-II）**：
+    - **Prop. 1 机器精度等价（`prop_1_gram_exactness_v4.csv`，96 组测试）**：覆盖 $n \in \{500, 1000, 2000, 4000\}$、$m \in \{64, 128, 256, 384\}$，`FP64` 下特征值最大绝对误差 `2.86e-15`、`\|\sin\Theta\|_F \le 4.14\times 10^{-13}`、视角切图恒等误差 `<= 9.77e-15`（`FP32` 下分别 `5.96e-7`、`2.19e-4`、`5.60e-6`）。
+    - **Props. 2–3 非空洞层级（`prop_bound_tightness_v4.csv`，175 组轨迹）**：3 视图 Stiefel 基准（$n=240, c=4, \Delta\lambda_c^*=0.707$）上，Smooth PI 稳态对数权重比精确贴合 Prop. 2 指数公式（$\sigma \ge 1.0$ 均值绝对误差 `MAE = 0.0017`），全部 `175/175` 轨迹严格满足 $\Delta_2 = \|L-L^*\|_2 < \Delta\lambda_c^*$ 与逐级 Davis–Kahan 紧致上界链（$\sigma=4.0$ 时 Smooth PI 实测 $\|\sin\Theta\|_F = 0.0282 \le B_{\mathrm{DK,proj}}=0.0629 \le B_{\mathrm{DK},2}=1.030 \le B_{\mathrm{Prop3}}=2.060$，无反馈基线则为 `0.1803`）。
+    - **CITE-seq 多尺度配对 Wilcoxon + BH-FDR（`sc_statistical_rigor_v4.csv`，33 条记录）**：`BMMC-10k` 双向 RNA/ADT 故障共 `n=12` 次配对中，`CL-VSSC-Anchor` 对 `Attention-MOAE`/`Seurat-WNN`/`DZ-PI`/`w/o FB` 实现 `12/12` 故障权重压制全胜（BH-FDR `q = 2.44e-4`）；最坏模态 ARI（`min_v ARI_v`, `n=6`）排名第一（`0.167 +- 0.010`, `6/6` 全胜，`p = 0.0156`, `q = 0.0352`）；合并 `10k + 200k` 全部 `n=8` 次 ADT 故障运行，`Smooth / Null-SNR / Local PI` 对 `DZ-PI` 和 `w/o FB` 取得 `8/8` 全胜（`p = q = 3.91e-3`）。

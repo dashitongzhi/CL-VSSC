@@ -32,13 +32,13 @@ plt.rcParams.update(
         "mathtext.fontset": "stix",
         "axes.spines.top": False,
         "axes.spines.right": False,
-        "font.size": 8.6,
-        "axes.titlesize": 9.6,
-        "axes.labelsize": 8.5,
-        "xtick.labelsize": 7.6,
-        "ytick.labelsize": 7.6,
-        "legend.fontsize": 7.1,
-        "figure.dpi": 200,
+        "font.size": 9.0,
+        "axes.titlesize": 9.8,
+        "axes.labelsize": 8.8,
+        "xtick.labelsize": 8.0,
+        "ytick.labelsize": 8.0,
+        "legend.fontsize": 7.3,
+        "figure.dpi": 220,
     }
 )
 
@@ -198,94 +198,137 @@ def _fmt_q(q: float) -> str:
 # =====================================================================
 
 def make_p2_fig1_control_loop() -> None:
-    fig, ax = plt.subplots(figsize=(10.8, 4.35))
-    ax.set_xlim(0, 100)
-    ax.set_ylim(0, 44)
+    fig, ax = plt.subplots(figsize=(11.2, 4.65))
+    ax.set_xlim(0, 102)
+    ax.set_ylim(0, 48)
     ax.axis("off")
 
+    # Subtle outer/inner loop grouping frames
+    outer_bg = FancyBboxPatch(
+        (22.2, 0.8), 67.2, 46.2,
+        boxstyle="round,pad=0.3,rounding_size=1.4",
+        facecolor="#FAFBFC", edgecolor="#CBD5E1", linewidth=1.0, linestyle="--", zorder=0,
+    )
+    ax.add_patch(outer_bg)
+    ax.text(
+        23.4, 45.6,
+        "Outer Loop: Anti-Windup PI Simplex Controller (Eq. 5, Props. 2\u20133)",
+        ha="left", va="center", fontsize=7.6, fontweight="bold", color="#782857",
+        bbox=dict(boxstyle="round,pad=0.22", facecolor="#FDF3F8", edgecolor="#E5B8D0", lw=0.8),
+    )
+    inner_bg = FancyBboxPatch(
+        (54.8, 22.8), 31.2, 21.0,
+        boxstyle="round,pad=0.25,rounding_size=1.2",
+        facecolor="#F4FBF8", edgecolor="#80CBB2", linewidth=0.9, linestyle=":", zorder=1,
+    )
+    ax.add_patch(inner_bg)
+    ax.text(
+        70.4, 42.3,
+        "Inner Loop: Dual Eigengap Control (Eq. 2)",
+        ha="center", va="center", fontsize=7.2, fontweight="bold", color="#005A40",
+    )
+
     draw_box(
-        ax, 1.2, 23.0, 18.0, 17.2,
+        ax, 0.8, 24.4, 15.6, 16.5,
         "Multi-Sensor Inputs",
-        r"Multi-modal views $\{X^{(v)}\}_{v=1}^V$" + "\n"
-        + r"Exogenous noise $\sigma$ / dropout" + "\n"
-        + r"TCGA ($3{,}113$) & CITE-seq ($90{,}261$)",
+        r"Views $\{X^{(v)}\}_{v=1}^V$" + "\n"
+        + r"TCGA ($3{,}113$)" + "\n"
+        + r"CITE-seq ($90{,}261$)",
         fc="#F4F6F8", ec="#555555", title_color="#222222",
     )
+    # Exogenous disturbance summing junction (+ fault)
+    dist_node = Circle((20.4, 32.65), 1.35, facecolor="#FFF5F5", edgecolor="#B22222", lw=1.35, zorder=4)
+    ax.add_patch(dist_node)
+    ax.text(20.4, 32.65, "+", ha="center", va="center", fontsize=9.2, fontweight="bold", color="#B22222", zorder=5)
+    ax.text(20.4, 41.3, "Exogenous Faults\n($\\sigma$ noise / dropout)", ha="center", va="center", fontsize=7.0, color="#8C1D18", fontweight="bold")
+    ax.annotate("", xy=(20.4, 34.1), xytext=(20.4, 39.2), arrowprops=dict(arrowstyle="-|>,head_length=0.42,head_width=0.26", color="#B22222", lw=1.35))
+
     draw_box(
-        ax, 23.6, 22.8, 28.4, 17.6,
-        "Stiefel Plant & Bipartite Graph",
-        r"Orthogonal states: $Z^\top Z=I_r,\; Z^\top U^{(v)}=0$" + "\n"
+        ax, 24.4, 24.0, 26.8, 17.3,
+        "Stiefel Plant (Eq. 1)",
+        r"Orthogonal $Z^\top Z=I_r,\; Z^\top U^{(v)}=0$" + "\n"
         + r"Operator-norm scaling ($\sigma_{\max}^2$)" + "\n"
-        + r"Dense $A^{(v)}$ ($n{\times}n$) or Landmark $\tilde{B}^{(v)}$ ($n{\times}m$)",
+        + r"Dense $A^{(v)}$ ($n{\times}n$) or $\tilde{B}^{(v)}$ ($n{\times}m$)",
         fc="#EDF5FB", ec="#0072B2",
     )
     draw_box(
-        ax, 56.4, 22.8, 27.6, 17.6,
-        "Dual Eigengap Actuator",
-        r"Simplex fusion $S_{\mathrm{w}} / B_{\mathrm{w}}$ & dual pruning" + "\n"
+        ax, 56.0, 24.0, 28.8, 16.4,
+        "Dual Eigengap Actuator (Prop. 1)",
+        r"Fusion $S_{\mathrm{w}}/B_{\mathrm{w}}$ & edge pruning" + "\n"
         + r"Anchor Gram $\mathcal{O}(nm^2)$: $\mathrm{eigh}(\tilde{B}^\top \tilde{B})$" + "\n"
-        + r"Integral gain: $\mu(t{+}1)=\mathrm{clip}(\mu+\eta_\mu(J_{\mathrm{spec}}-\epsilon_{\mathrm{spec}}))$",
+        + r"$\mu(t{+}1)=\mathrm{clip}(\mu+\eta_\mu(J_{\mathrm{spec}}-\epsilon_{\mathrm{spec}}))$",
         fc="#EEF8F3", ec="#009E73", title_color="#005A40",
     )
     draw_box(
-        ax, 87.8, 23.8, 11.0, 15.6,
+        ax, 90.6, 25.0, 10.6, 15.2,
         "Controlled\nPartition",
-        r"Eigenvectors $F$" + "\n"
+        r"Subspace $F$" + "\n"
         + r"ISS bounded" + "\n"
-        + r"Subtypes $\hat{y}$",
+        + r"Clusters $\hat{y}$",
         fc="#F4F6F8", ec="#555555", title_color="#222222",
     )
     draw_box(
-        ax, 55.2, 2.2, 31.0, 14.5,
-        "Cut & Null-SNR Fault Sensor",
+        ax, 55.6, 2.2, 31.8, 14.8,
+        "Cut & Null-SNR Sensor (Eqs. 3\u20134)",
         r"Intrinsic + consensus cuts & DOF residual $e_v(t)$" + "\n"
         + r"Null-SNR baseline $c_v^{\mathrm{null}}$ (column shuffle)" + "\n"
-        + r"Double-centered anchor deviation $\tilde{\delta}_{jv}^{\mathrm{loc}}$ + $\mathcal{V}(t)$",
+        + r"Double-centered $\tilde{\delta}_{jv}^{\mathrm{loc}}$ + Lyapunov monitor $\mathcal{V}(t)$",
         fc="#FFF6ED", ec="#D55E00", title_color="#8C3B00",
     )
     draw_box(
-        ax, 12.2, 2.2, 35.5, 14.5,
-        "PI Simplex Mirror-Descent Controller",
-        r"Damped integrator: $I_v(t{+}1)=(1-\beta_I)I_v(t)+\beta_I d_v(t)$" + "\n"
+        ax, 12.0, 2.2, 35.6, 14.8,
+        "PI Simplex Mirror-Descent Controller (Eq. 5)",
+        r"Anti-windup integrator: $I_v(t{+}1)=(1-\beta_I)I_v(t)+\beta_I d_v(t)$" + "\n"
         + r"Global $w(t)\in\Delta^V$ or Anchor-Local $W_{\mathrm{loc}}(t)\in\mathbb{R}^{m\times V}$" + "\n"
-        + r"$\Rightarrow$ Exponential fault rejection $\propto e^{-(1+\kappa_I)\Delta e/\tau}$",
+        + r"$\Rightarrow$ Exponential attenuation $\propto e^{-(1+\kappa_I)\Delta e/\tau}$",
         fc="#FDF3F8", ec="#CC79A7", title_color="#782857",
     )
 
-    def _ortho(pts, color="#333333", lw=1.4, ls="-"):
+    def _ortho(pts, color="#333333", lw=1.45, ls="-"):
         xs = [p[0] for p in pts]
         ys = [p[1] for p in pts]
         if len(pts) > 2:
-            ax.plot(xs[:-1], ys[:-1], color=color, lw=lw, ls=ls, solid_capstyle="round")
-        ax.annotate("", xy=pts[-1], xytext=pts[-2], arrowprops=dict(arrowstyle="-|>,head_length=0.45,head_width=0.28", color=color, lw=lw, ls=ls))
+            ax.plot(xs[:-1], ys[:-1], color=color, lw=lw, ls=ls, solid_capstyle="round", zorder=3)
+        ax.annotate(
+            "", xy=pts[-1], xytext=pts[-2],
+            arrowprops=dict(arrowstyle="-|>,head_length=0.45,head_width=0.28", color=color, lw=lw, ls=ls),
+            zorder=3,
+        )
 
     # Forward path arrows
-    _ortho([(19.4, 31.6), (23.4, 31.6)], color="#333333")
-    _ortho([(52.2, 31.6), (56.2, 31.6)], color="#0072B2")
-    ax.text(54.2, 33.4, r"$A^{(v)}/\tilde{B}^{(v)}$", ha="center", va="bottom", fontsize=7.2, color="#0072B2", fontweight="bold")
-    _ortho([(84.2, 31.6), (87.6, 31.6)], color="#009E73")
+    _ortho([(16.6, 32.65), (19.0, 32.65)], color="#333333")
+    _ortho([(21.8, 32.65), (24.2, 32.65)], color="#333333")
+    _ortho([(51.4, 32.65), (55.8, 32.65)], color="#0072B2")
+    ax.text(53.6, 34.1, r"$A^{(v)}/\tilde{B}^{(v)}$", ha="center", va="bottom", fontsize=7.3, color="#0072B2", fontweight="bold")
+    _ortho([(85.0, 32.65), (90.4, 32.65)], color="#009E73")
 
-    # Orthogonal non-crossing feedback taps into Cut & Null-SNR Fault Sensor
-    _ortho([(72.0, 22.6), (72.0, 16.9)], color="#D55E00")
-    ax.text(73.1, 19.8, r"$F(t),\;\Delta\lambda_c$", ha="left", va="center", fontsize=7.0, color="#8C3B00")
-    _ortho([(43.5, 22.6), (43.5, 19.6), (62.0, 19.6), (62.0, 16.9)], color="#D55E00", ls="--")
-    ax.text(52.8, 20.1, r"$Z,\;U^{(v)},\;\tilde{r}_v$", ha="center", va="bottom", fontsize=6.9, color="#8C3B00")
+    # Feedback taps from Actuator and Plant to Sensor (cleanly separated vertical channels)
+    _ortho([(73.5, 23.8), (73.5, 17.2)], color="#D55E00")
+    ax.text(74.4, 20.4, r"$F(t),\;\Delta\lambda_c$", ha="left", va="center", fontsize=7.2, color="#8C3B00", fontweight="bold")
+    _ortho([(43.0, 23.8), (43.0, 20.6), (62.5, 20.6), (62.5, 17.2)], color="#D55E00", ls="--")
+    ax.text(
+        52.8, 21.1, r"$Z,\;U^{(v)},\;\tilde{r}_v$",
+        ha="center", va="bottom", fontsize=7.1, color="#8C3B00",
+        bbox=dict(boxstyle="round,pad=0.14", facecolor="#FAFBFC", edgecolor="none"),
+    )
 
-    # Sensor -> PI Controller -> summing bus -> Plant & Actuator (zero crossings!)
-    _ortho([(55.0, 9.45), (47.9, 9.45)], color="#8C3B00")
-    ax.text(51.45, 10.6, r"$e_v(t)$", ha="center", va="bottom", fontsize=7.1, color="#8C3B00", fontweight="bold")
+    # Sensor -> PI Controller
+    _ortho([(55.4, 9.6), (47.8, 9.6)], color="#8C3B00")
+    ax.text(51.6, 10.7, r"$e_v(t)$", ha="center", va="bottom", fontsize=7.4, color="#8C3B00", fontweight="bold")
 
-    # Summing bus node
-    junc = Circle((31.2, 19.8), 1.05, facecolor="#FFFFFF", edgecolor="#782857", lw=1.3)
-    ax.add_patch(junc)
-    ax.text(31.2, 19.8, r"$\Sigma$", ha="center", va="center", fontsize=7.6, color="#782857", fontweight="bold")
-    _ortho([(31.2, 16.9), (31.2, 18.75)], color="#CC79A7")
-    _ortho([(31.2, 20.85), (31.2, 22.6)], color="#CC79A7")
-    ax.text(29.8, 19.8, r"$w(t)$ to $Z$", ha="right", va="center", fontsize=7.0, color="#782857", fontweight="bold")
-    _ortho([(32.25, 19.8), (39.0, 19.8), (39.0, 22.0), (57.2, 22.0), (57.2, 22.6)], color="#CC79A7")
-    ax.text(53.0, 17.6, r"$w(t),\;W_{\mathrm{loc}}(t)$", ha="right", va="center", fontsize=7.0, color="#782857", fontweight="bold")
+    # Branch takeoff dot (proper control block diagram junction!) splitting w(t) to Plant and w(t), W_loc(t) to Actuator
+    _ortho([(31.0, 17.2), (31.0, 23.8)], color="#9E2A6B")
+    takeoff = Circle((31.0, 19.2), 0.42, facecolor="#9E2A6B", edgecolor="#9E2A6B", zorder=5)
+    ax.add_patch(takeoff)
+    ax.text(29.8, 21.0, r"$w(t)$ to $Z$", ha="right", va="center", fontsize=7.2, color="#782857", fontweight="bold")
+    _ortho([(31.0, 19.2), (58.2, 19.2), (58.2, 23.8)], color="#9E2A6B")
+    ax.text(
+        48.5, 18.5, r"$w(t),\;W_{\mathrm{loc}}(t)$",
+        ha="center", va="top", fontsize=7.2, color="#782857", fontweight="bold",
+        bbox=dict(boxstyle="round,pad=0.12", facecolor="#FAFBFC", edgecolor="none"),
+    )
 
-    fig.tight_layout(pad=0.3)
+    fig.tight_layout(pad=0.25)
     fig.savefig(FIG_DIR / "p2_fig1_control_loop.pdf", bbox_inches="tight")
     plt.close(fig)
 
@@ -316,11 +359,12 @@ def make_p2_fig2_dynamics(traj: dict, traj3: dict) -> None:
             color=col, ls=ls, marker=mk, markevery=6, markersize=3.8, lw=lw, alpha=0.92,
         )
     ax.axhline(0.0, color="#666666", lw=0.8, ls=":")
+    ax.text(44.2, 0.0082, "OV (+0.004 flat)", ha="right", va="bottom", fontsize=6.7, color="#D55E00", fontweight="bold")
     ax.set_title(r"(a) Relative Lyapunov Energy $\mathcal{V}(t)-\mathcal{V}(0)$ (10 Cohorts)")
     ax.set_xlabel(r"Closed-loop iteration $t$")
     ax.set_ylabel(r"$\mathcal{V}(t)-\mathcal{V}(0)$")
     ax.set_ylim(-0.125, 0.032)
-    ax.legend(loc="lower left", ncol=3, fontsize=6.2, frameon=True, framealpha=0.93)
+    ax.legend(loc="lower left", ncol=3, fontsize=6.4, frameon=True, framealpha=0.93)
     ax.grid(alpha=0.20, ls=":")
 
     ax = axs[0, 1]
@@ -333,7 +377,18 @@ def make_p2_fig2_dynamics(traj: dict, traj3: dict) -> None:
     ax.set_ylabel(r"Normalized Laplacian gap $\Delta\lambda_c$", color="#0072B2")
     ax.tick_params(axis="y", labelcolor="#0072B2")
     ax.axvline(15, color="#444444", ls="--", lw=1.0)
-    ax.text(15.6, gap.max() * 0.87, "Warmup ends\n(t = 15)", fontsize=7.0, color="#333333")
+    ax.text(
+        14.0, gap.max() * 0.90, "Warmup ends\n(t = 15)",
+        ha="right", va="top", fontsize=7.0, color="#333333",
+        bbox=dict(boxstyle="round,pad=0.18", facecolor="white", edgecolor="none", alpha=0.88),
+    )
+    ax.annotate(
+        "6.70\u00d7 eigengap\n(0.0082 \u2192 0.0550)",
+        xy=(30, gap[30]), xytext=(27.5, 0.024),
+        arrowprops=dict(arrowstyle="->", color="#0072B2", lw=1.0),
+        fontsize=6.9, color="#003B5C", fontweight="bold",
+        bbox=dict(boxstyle="round,pad=0.20", facecolor="#F5F9FC", edgecolor="#B5D3E7", lw=0.7),
+    )
     ax_r = ax.twinx()
     ax_r.spines["top"].set_visible(False)
     l2 = ax_r.plot(t_steps, mu, color="#009E73", lw=1.8, ls="-.", label=r"Dual integral gain $\mu(t)$")
@@ -341,7 +396,7 @@ def make_p2_fig2_dynamics(traj: dict, traj3: dict) -> None:
     ax_r.tick_params(axis="y", labelcolor="#009E73")
     ax.set_title(r"(b) Spectral-Gap Tracking Controller on BIC ($n=623$)")
     lines = l1 + l2
-    ax.legend(lines, [l.get_label() for l in lines], loc="center right", frameon=True, framealpha=0.92)
+    ax.legend(lines, [l.get_label() for l in lines], loc="center right", fontsize=6.8, frameon=True, framealpha=0.92)
     ax.grid(alpha=0.20, ls=":")
 
     ax = axs[1, 0]
@@ -359,8 +414,8 @@ def make_p2_fig2_dynamics(traj: dict, traj3: dict) -> None:
     ax.set_title(r"(c) Modality Control under BIC mRNA Fault ($\sigma=4$)")
     ax.set_xlabel(r"Closed-loop iteration $t$")
     ax.set_ylabel(r"Modality weight $w_v(t)$")
-    ax.set_ylim(-0.02, 0.92)
-    ax.legend(loc="upper right", fontsize=5.8, frameon=True, framealpha=0.93)
+    ax.set_ylim(-0.02, 0.94)
+    ax.legend(loc="upper right", fontsize=6.4, frameon=True, framealpha=0.94)
     ax.grid(alpha=0.20, ls=":")
     ax_c = ax
 
@@ -381,7 +436,7 @@ def make_p2_fig2_dynamics(traj: dict, traj3: dict) -> None:
     ax.set_xlabel(r"Closed-loop iteration $t$")
     ax.set_ylabel(r"Corrupted weight $w_{\mathrm{corr}}(t)$")
     ax.set_ylim(-0.01, 0.36)
-    ax.legend(loc="upper right", fontsize=6.2, frameon=True, framealpha=0.93)
+    ax.legend(loc="upper right", fontsize=6.7, frameon=True, framealpha=0.94)
     ax.grid(alpha=0.20, ls=":")
 
     fig.tight_layout(h_pad=2.1, w_pad=2.1)
@@ -429,21 +484,23 @@ def make_p2_fig3_fault_tolerance(stress: pd.DataFrame, stress3: pd.DataFrame) ->
         "Attention-MOAE",
     ]
 
-    fig, axs = plt.subplots(2, 3, figsize=(11.6, 6.35), sharex=True)
+    fig, axs = plt.subplots(2, 3, figsize=(11.5, 5.75), sharex=True)
     for col_idx, mod in enumerate(modalities):
         sub_m = comb[comb["modality"] == mod]
         ax_top = axs[0, col_idx]
-        for m in ari_methods:
+        n_ari = len(ari_methods)
+        for m_idx, m in enumerate(ari_methods):
             s = sub_m[sub_m["method"] == m]
             grp = s.groupby("noise_sigma")["clean_retention_ari"]
             m_sigs = sorted(s["noise_sigma"].unique())
             means = grp.mean().reindex(m_sigs)
             se = (grp.std() / np.sqrt(grp.count())).reindex(m_sigs)
-            x_ord = [sig_to_idx[float(sv)] for sv in m_sigs]
+            dx = (m_idx - 0.5 * (n_ari - 1)) * 0.018
+            x_ord = [sig_to_idx[float(sv)] + dx for sv in m_sigs]
             ax_top.errorbar(
                 x_ord, means.to_numpy(), yerr=se.to_numpy(),
                 label=DISPLAY_P2[m], color=PALETTE[m], linestyle=LINESTYLES[m],
-                marker=MARKERS[m], markersize=4.6 if "Null-SNR" in m else 4.0,
+                marker=MARKERS[m], markersize=4.8 if "Null-SNR" in m else 4.0,
                 lw=2.1 if ("No-DZ" in m or "Null-SNR" in m) else 1.25, capsize=2.0,
             )
         ax_top.set_title(f"{mod} Corruption", fontweight="bold")
@@ -453,30 +510,37 @@ def make_p2_fig3_fault_tolerance(stress: pd.DataFrame, stress3: pd.DataFrame) ->
         ax_top.grid(alpha=0.20, ls=":")
 
         ax_bot = axs[1, col_idx]
-        for m in weight_methods:
+        n_wt = len(weight_methods)
+        for m_idx, m in enumerate(weight_methods):
             s = sub_m[sub_m["method"] == m]
             grp = s.groupby("noise_sigma")["w_corrupted"]
             m_sigs = sorted(s["noise_sigma"].unique())
             means = grp.mean().reindex(m_sigs)
             se = (grp.std() / np.sqrt(grp.count())).reindex(m_sigs)
-            x_ord = [sig_to_idx[float(sv)] for sv in m_sigs]
+            dx = (m_idx - 0.5 * (n_wt - 1)) * 0.018
+            x_ord = [sig_to_idx[float(sv)] + dx for sv in m_sigs]
             ax_bot.errorbar(
                 x_ord, means.to_numpy(), yerr=se.to_numpy(),
                 label=DISPLAY_P2[m], color=PALETTE[m], linestyle=LINESTYLES[m],
-                marker=MARKERS[m], markersize=4.6 if "Null-SNR" in m else 4.0,
+                marker=MARKERS[m], markersize=4.8 if "Null-SNR" in m else 4.0,
                 lw=2.1 if ("No-DZ" in m or "Null-SNR" in m) else 1.25, capsize=2.0,
             )
         ax_bot.set_xlabel(r"Noise severity $\sigma$ (dropout $0\% \rightarrow 60\%$)")
         if col_idx == 0:
             ax_bot.set_ylabel(r"Corrupted weight $w_{\mathrm{corr}}$")
+            ax_bot.text(
+                2.5, 0.56, "36/36 wins\n($q=1.46\\times 10^{-11}$)",
+                ha="center", va="center", fontsize=6.9, color="#782857", fontweight="bold",
+                bbox=dict(boxstyle="round,pad=0.22", facecolor="#FDF3F8", edgecolor="#E5B8D0", lw=0.8),
+            )
         ax_bot.set_ylim(-0.01, 0.72)
         ax_bot.set_xticks(np.arange(len(all_sigs)))
         ax_bot.set_xticklabels([f"{sv:.1f}" for sv in all_sigs])
         ax_bot.grid(alpha=0.20, ls=":")
 
     handles, labels = axs[0, 0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 1.03), ncol=5, frameon=True, fontsize=7.0)
-    fig.tight_layout(rect=[0, 0, 1, 0.90], h_pad=1.7, w_pad=1.5)
+    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 1.02), ncol=5, frameon=True, fontsize=7.3)
+    fig.tight_layout(rect=[0, 0, 1, 0.90], h_pad=1.6, w_pad=1.5)
     fig.savefig(FIG_DIR / "p2_fig3_fault_tolerance.pdf", bbox_inches="tight")
     plt.close(fig)
 
@@ -525,19 +589,33 @@ def make_p2_fig4_singlecell_scale(
         "Subtype-GAN",
     ]
     sub_adt = comb_f[comb_f["corrupted_modality"] == "Protein_ADT"]
-    for m in f_methods:
-        s = sub_adt[sub_adt["method"] == m].groupby("noise_sigma")["gt_ari"].mean().reindex(sigmas)
-        ax.plot(
-            sigmas, s.to_numpy(), label=DISPLAY_P2[m], color=PALETTE[m], linestyle=LINESTYLES[m],
-            marker=MARKERS[m], lw=2.2 if m in ("CL-VSSC-Anchor", "CL-VSSC-Anchor (Local+Null)") else 1.35, markersize=4.8,
+    n_fm = len(f_methods)
+    for m_idx, m in enumerate(f_methods):
+        grp = sub_adt[sub_adt["method"] == m].groupby("noise_sigma")["gt_ari"]
+        means = grp.mean().reindex(sigmas)
+        se = (grp.std() / np.sqrt(grp.count())).reindex(sigmas).fillna(0.0)
+        dx = (m_idx - 0.5 * (n_fm - 1)) * 0.022
+        xs_m = [sv + dx if sv > 0 else sv for sv in sigmas]
+        ax.errorbar(
+            xs_m, means.to_numpy(), yerr=se.to_numpy(), label=DISPLAY_P2[m],
+            color=PALETTE[m], linestyle=LINESTYLES[m], marker=MARKERS[m],
+            lw=2.2 if m in ("CL-VSSC-Anchor", "CL-VSSC-Anchor (Local+Null)") else 1.35,
+            markersize=4.8, capsize=2.0,
         )
+    ax.annotate(
+        "CL-VSSC-Anchor #1 (0.169)\nvs. Att.-MOAE \u221278.9% (0.051)",
+        xy=(3.0, 0.054), xytext=(2.22, 0.116),
+        arrowprops=dict(arrowstyle="->", color="#9467BD", lw=1.1),
+        fontsize=6.5, color="#4A2D6B", fontweight="bold", ha="center",
+        bbox=dict(boxstyle="round,pad=0.20", facecolor="#F8F4FC", edgecolor="#C7B2DE", lw=0.7),
+    )
     ax.set_xticks(sigmas)
     ax.set_xlabel(r"ADT surface-protein noise $\sigma$ (dropout $0\%\rightarrow 50\%$)")
     ax.set_ylabel("Ground-truth Cell-Type ARI")
-    ax.set_title(r"(b) BMMC-10k Protein ADT Fault Test ($n=10{,}000$)")
+    ax.set_title(r"(b) BMMC-10k Protein ADT Fault Test ($n=10{,}000$, $\pm 1$ SE)")
     ax.set_ylim(0.03, 0.27)
     ax.grid(alpha=0.20, ls=":")
-    ax.legend(loc="lower left", ncol=2, fontsize=5.9, frameon=True, framealpha=0.93)
+    ax.legend(loc="lower left", ncol=2, fontsize=5.9, frameon=True, framealpha=0.94)
 
     ax = axs[1, 0]
     s_methods = ["CL-VSSC-Anchor", "CL-VSSC (Dense)", "SNF", "MCGC", "LMVSC", "Subtype-GAN"]
@@ -554,11 +632,13 @@ def make_p2_fig4_singlecell_scale(
         label="Anchor Local+Null (L4)", color=PALETTE["CL-VSSC-Anchor (Local+Null)"],
         linestyle="--", marker="*", lw=1.7, markersize=5.2,
     )
+    ax.annotate("", xy=(10000, 4.60), xytext=(10000, 93.58), arrowprops=dict(arrowstyle="<->", color="#003B5C", lw=1.2))
+    ax.text(11200, 22.0, "20.3\u00d7 faster\n(4.60 vs. 93.6 s)", fontsize=6.7, color="#003B5C", fontweight="bold")
     ax.set_xlabel(r"Number of single cells $n$ (log scale)")
     ax.set_ylabel("GPU wall-clock runtime (s, log)")
     ax.set_title(r"(c) Runtime Scaling ($n = 1{,}000 \rightarrow 90{,}261$)")
     ax.grid(True, which="both", alpha=0.20, ls=":")
-    ax.legend(loc="upper left", ncol=2, fontsize=6.1, frameon=True, framealpha=0.93)
+    ax.legend(loc="upper left", ncol=2, fontsize=6.2, frameon=True, framealpha=0.93)
 
     ax = axs[1, 1]
     for m in s_methods:
@@ -574,11 +654,13 @@ def make_p2_fig4_singlecell_scale(
         linestyle="--", marker="*", lw=1.7, markersize=5.2,
     )
     ax.axhline(8192, color="#B22222", ls=":", lw=1.0, label="8 GB GPU ceiling")
+    ax.annotate("", xy=(10000, 603.0), xytext=(10000, 8002.0), arrowprops=dict(arrowstyle="<->", color="#003B5C", lw=1.2))
+    ax.text(11200, 2150.0, "13.3\u00d7 lower\n(603 vs. 8,002 MB)", fontsize=6.7, color="#003B5C", fontweight="bold")
     ax.set_xlabel(r"Number of single cells $n$ (log scale)")
     ax.set_ylabel("Peak GPU VRAM (MB, log)")
     ax.set_title(r"(d) Peak Memory Scaling ($13.3\times$ Lower at 10k)")
     ax.grid(True, which="both", alpha=0.20, ls=":")
-    ax.legend(loc="lower right", ncol=2, fontsize=6.1, frameon=True, framealpha=0.93)
+    ax.legend(loc="lower right", ncol=2, fontsize=6.2, frameon=True, framealpha=0.93)
 
     fig.tight_layout(h_pad=2.1, w_pad=2.0)
     fig.savefig(FIG_DIR / "p2_fig4_singlecell_scale.pdf", bbox_inches="tight")
@@ -601,17 +683,19 @@ def make_p2_fig5_sensitivity(sens_pi: pd.DataFrame, sens_mu: pd.DataFrame, sens_
     ax.set_yticklabels([f"{k:.2f}" for k in kappas])
     ax.set_xlabel(r"Mirror-descent entropy temperature $\tau$")
     ax.set_ylabel(r"Integral gain $\kappa_I$")
-    ax.set_title(r"(a) PI Grid: Mean Fault ARI / Clean $-\log_{10}p$", pad=8)
+    ax.set_title(r"(a) PI Grid: Mean Fault ARI (Clean $-\log_{10}p$)", pad=8)
     for i in range(len(kappas)):
         for j in range(len(taus)):
             v_ari = mat[i, j]
             v_cln = float(piv_cln.iloc[i, j])
             txt_c = "white" if v_ari >= 0.62 else "#111111"
             is_def = abs(kappas[i] - 0.35) < 1e-6 and abs(taus[j] - 0.20) < 1e-6
-            ax.text(j, i, f"{v_ari:.2f}\n({v_cln:.2f})", ha="center", va="center",
-                    color=txt_c, fontweight="bold" if is_def else "normal", fontsize=6.6)
+            y_txt = i + 0.09 if is_def else i
+            ax.text(j, y_txt, f"{v_ari:.2f}\n({v_cln:.2f})", ha="center", va="center",
+                    color=txt_c, fontweight="bold" if is_def else "normal", fontsize=6.8)
             if is_def:
-                ax.add_patch(plt.Rectangle((j - 0.48, i - 0.48), 0.96, 0.96, fill=False, edgecolor="#D55E00", lw=1.8))
+                ax.add_patch(plt.Rectangle((j - 0.48, i - 0.48), 0.96, 0.96, fill=False, edgecolor="#D55E00", lw=2.0))
+                ax.text(j, i - 0.43, "Default", ha="center", va="top", fontsize=5.7, color="#D55E00", fontweight="bold")
     fig.colorbar(im, ax=ax, fraction=0.045, pad=0.03, label="Mean Fault ARI (BIC & KIRC)")
 
     ax = axs[1]
@@ -622,19 +706,19 @@ def make_p2_fig5_sensitivity(sens_pi: pd.DataFrame, sens_mu: pd.DataFrame, sens_
     l2 = ax.plot(mus, kirc_m["silhouette"], "--s", color="#01665E", lw=2.0, markersize=4.8, label="KIRC Silhouette")
     ax.set_xlabel(r"Dual spectral-gap ceiling $\mu_{\max}$")
     ax.set_ylabel("Mean Silhouette score", color="#003B5C")
-    ax.set_ylim(0.425, 0.515)
+    ax.set_ylim(0.425, 0.518)
     ax.set_xticks(mus)
     ax.axvline(0.12, color="#D55E00", ls=":", lw=1.3)
-    ax.text(0.124, 0.429, "Default\n0.12", fontsize=6.7, color="#D55E00")
+    ax.text(0.125, 0.429, "Default\n0.12", fontsize=6.9, color="#D55E00", fontweight="bold")
     ax_r = ax.twinx()
     ax_r.spines["top"].set_visible(False)
     l3 = ax_r.plot(mus, bic_m["gap_final"], "-.^", color="#D55E00", lw=1.8, markersize=4.8, label=r"BIC Gap $\Delta\lambda_c$")
-    l4 = ax_r.plot(mus, kirc_m["clean_neg_log10_perm_p"] / 25.0, ":d", color="#CC79A7", lw=1.7, markersize=4.6, label=r"KIRC $-\log_{10}p / 25$")
-    ax_r.set_ylabel(r"Spectral gap $\Delta\lambda_c$ (orange)", color="#D55E00")
-    ax_r.tick_params(axis="y", labelcolor="#D55E00")
-    ax_r.set_ylim(0.02, 0.13)
+    l4 = ax_r.plot(mus, kirc_m["gap_final"], ":d", color="#CC79A7", lw=1.9, markersize=4.8, label=r"KIRC Gap $\Delta\lambda_c$")
+    ax_r.set_ylabel(r"Spectral gap $\Delta\lambda_c$", color="#8C3B00")
+    ax_r.tick_params(axis="y", labelcolor="#8C3B00")
+    ax_r.set_ylim(0.025, 0.132)
     lines = l1 + l2 + l3 + l4
-    ax.legend(lines, [l.get_label() for l in lines], loc="upper left", fontsize=6.1, frameon=True, framealpha=0.93)
+    ax.legend(lines, [l.get_label() for l in lines], loc="upper left", ncol=2, fontsize=6.1, frameon=True, framealpha=0.93)
     ax.set_title(r"(b) Spectral-Gap Gain $\mu_{\max}$ Sweep", pad=8)
     ax.grid(alpha=0.20, ls=":")
 
@@ -645,10 +729,12 @@ def make_p2_fig5_sensitivity(sens_pi: pd.DataFrame, sens_mu: pd.DataFrame, sens_
     p2 = ax.plot(ms, anc["adt_fault_acc"], "-s", color="#9E0142", lw=2.0, markersize=4.8, label="ADT-Fault ACC")
     p3 = ax.plot(ms, anc["adt_fault_ari"], "--^", color="#009E73", lw=1.8, markersize=4.8, label="ADT-Fault ARI")
     ax.axvline(384, color="#D55E00", ls=":", lw=1.3)
-    ax.text(396, 0.08, "Default\nm=384", fontsize=6.7, color="#D55E00")
+    ax.text(398, 0.08, "Default\nm=384", fontsize=6.9, color="#D55E00", fontweight="bold")
     ax.set_xlabel(r"Landmark anchor budget $m$")
     ax.set_ylabel("BMMC-10k Clustering Score")
     ax.set_xticks(ms)
+    ax.set_xticklabels([str(int(v)) for v in ms], fontsize=7.6, rotation=18)
+    ax.set_xlim(95, 810)
     ax.set_ylim(0.03, 0.76)
     ax_r2 = ax.twinx()
     ax_r2.spines["top"].set_visible(False)
@@ -657,7 +743,7 @@ def make_p2_fig5_sensitivity(sens_pi: pd.DataFrame, sens_mu: pd.DataFrame, sens_
     ax_r2.tick_params(axis="y", labelcolor="#555555")
     ax_r2.set_ylim(3.0, 8.8)
     lines2 = p1 + p2 + p3 + p4
-    ax.legend(lines2, [l.get_label() for l in lines2], loc="upper right", ncol=2, fontsize=6.0, frameon=True, framealpha=0.94)
+    ax.legend(lines2, [l.get_label() for l in lines2], loc="upper right", ncol=2, fontsize=6.2, frameon=True, framealpha=0.94)
     ax.set_title(r"(c) BMMC-10k Landmark Budget $m$ Sweep", pad=8)
     ax.grid(alpha=0.20, ls=":")
 
@@ -876,7 +962,7 @@ def make_p2_fig6_stability_phase_200k(
 ) -> None:
     """4-panel Fig. 6: (a) (K_p, kappa_I) stability phase diagram, (b) representative trajectories + dead-zone shift,
     (c) 10k->300k linear scaling, and (d) N=200k mid-stream step-fault self-healing."""
-    fig, axs = plt.subplots(2, 2, figsize=(11.8, 7.25))
+    fig, axs = plt.subplots(2, 2, figsize=(11.9, 7.6))
 
     # Panel (a): (K_p, kappa_I) Closed-Loop Stability Phase Diagram (BIC, delta_dz=0)
     ax = axs[0, 0]
@@ -903,15 +989,30 @@ def make_p2_fig6_stability_phase_200k(
     piv_reg = sub0.pivot(index="kappa_i", columns="k_p", values="regime").loc[krs, kps]
     piv_set = sub0.pivot(index="kappa_i", columns="k_p", values="settling_iter").loc[krs, kps]
     mat = np.vectorize(regime_code.get)(piv_reg.to_numpy())
-    ax.imshow(mat, cmap=cmap, norm=norm, aspect="auto", origin="lower", alpha=0.86)
+    ax.imshow(mat, cmap=cmap, norm=norm, aspect="auto", origin="lower", alpha=0.88)
+
+    # Subtle internal cell gridlines
+    n_r, n_c = mat.shape
+    for x_g in np.arange(-0.5, n_c + 0.5, 1.0):
+        ax.axvline(x_g, color="white", lw=0.45, alpha=0.45, zorder=2)
+    for y_g in np.arange(-0.5, n_r + 0.5, 1.0):
+        ax.axhline(y_g, color="white", lw=0.45, alpha=0.45, zorder=2)
+
+    # Explicit dark stepped phase-boundary contours between distinct stability regimes
+    for i in range(n_r):
+        for j in range(n_c):
+            if j + 1 < n_c and mat[i, j] != mat[i, j + 1]:
+                ax.plot([j + 0.5, j + 0.5], [i - 0.5, i + 0.5], color="#111111", lw=1.7, solid_capstyle="projecting", zorder=4)
+            if i + 1 < n_r and mat[i, j] != mat[i + 1, j]:
+                ax.plot([j - 0.5, j + 0.5], [i + 0.5, i + 0.5], color="#111111", lw=1.7, solid_capstyle="projecting", zorder=4)
 
     ax.set_xticks(np.arange(len(kps)))
-    ax.set_xticklabels([f"{k:g}" for k in kps], rotation=30, fontsize=7.0)
+    ax.set_xticklabels([f"{k:g}" for k in kps], rotation=30, fontsize=7.4)
     ax.set_yticks(np.arange(len(krs)))
-    ax.set_yticklabels([f"{k:g}" for k in krs], fontsize=7.0)
+    ax.set_yticklabels([f"{k:g}" for k in krs], fontsize=7.4)
     ax.set_xlabel(r"Proportional mirror gain $K_p = \eta_w / \tau$")
     ax.set_ylabel(r"Integral-to-proportional ratio $\kappa_I = K_i / K_p$")
-    ax.set_title(r"(a) Closed-Loop PI Stability Phase Diagram (BIC, $\delta_{\mathrm{dz}}=0$)")
+    ax.set_title(r"(a) Closed-Loop PI Stability Phase Diagram (BIC, $\delta_{\mathrm{dz}}=0$)", pad=28)
 
     for i, kr in enumerate(krs):
         for j, kp in enumerate(kps):
@@ -921,13 +1022,14 @@ def make_p2_fig6_stability_phase_200k(
             is_def = abs(kp - 1.5) < 1e-6 and abs(kr - 0.35) < 1e-6
             ax.text(
                 j, i, lbl, ha="center", va="center",
-                fontsize=5.8 if reg == "Convergent" else 6.4,
+                fontsize=6.1 if reg == "Convergent" else 6.6,
                 fontweight="bold" if is_def else "normal",
                 color="white" if reg in ("Convergent", "Collapse / Unstable") else "#111111",
+                zorder=5,
             )
             if is_def:
-                ax.add_patch(plt.Rectangle((j - 0.48, i - 0.48), 0.96, 0.96, fill=False, edgecolor="#FFFFFF", lw=2.0))
-                ax.add_patch(plt.Rectangle((j - 0.48, i - 0.48), 0.96, 0.96, fill=False, edgecolor="#111111", lw=1.0, ls="--"))
+                ax.add_patch(plt.Rectangle((j - 0.48, i - 0.48), 0.96, 0.96, fill=False, edgecolor="#FFFFFF", lw=2.1, zorder=6))
+                ax.add_patch(plt.Rectangle((j - 0.48, i - 0.48), 0.96, 0.96, fill=False, edgecolor="#111111", lw=1.1, ls="--", zorder=7))
 
     legend_patches = [
         mpl.patches.Patch(facecolor="#009E73", label="Convergent (C, settle it.)"),
@@ -935,7 +1037,11 @@ def make_p2_fig6_stability_phase_200k(
         mpl.patches.Patch(facecolor="#56B4E9", label="Under-Actuated (U)"),
         mpl.patches.Patch(facecolor="#D55E00", label="Collapse / Unstable (X)"),
     ]
-    ax.legend(handles=legend_patches, loc="upper left", ncol=2, fontsize=5.9, frameon=True, framealpha=0.94)
+    ax.legend(
+        handles=legend_patches,
+        loc="lower center", bbox_to_anchor=(0.5, 1.012), ncol=2,
+        fontsize=6.6, frameon=True, framealpha=0.96, columnspacing=1.0, handletextpad=0.5,
+    )
 
     # Panel (b): Representative Fault Weight Trajectories & Dead-Zone Margin Shift Inset
     ax = axs[0, 1]
@@ -951,14 +1057,14 @@ def make_p2_fig6_stability_phase_200k(
         ax.plot(np.arange(len(w_hist)), w_hist, label=lbl, color=col, ls=ls, lw=lw)
 
     ax.axhline(0.05, color="#444444", ls=":", lw=1.0)
-    ax.text(1.0, 0.056, r"$5\%$ fault threshold", fontsize=6.4, color="#333333")
+    ax.text(10.0, 0.057, r"$5\%$ fault threshold", ha="left", va="bottom", fontsize=6.6, color="#333333")
     ax.set_xlim(0, 45)
-    ax.set_ylim(-0.015, 0.435)
+    ax.set_ylim(-0.015, 0.44)
     ax.set_xlabel(r"Closed-loop iteration $t$")
     ax.set_ylabel(r"Corrupted mRNA weight $w_{\mathrm{mRNA}}(t)$")
     ax.set_title(r"(b) Gain Regimes & Dead-Zone $\delta_{\mathrm{dz}}$ Margin Shift")
     ax.grid(alpha=0.20, ls=":")
-    ax.legend(loc="upper right", fontsize=5.6, frameon=True, framealpha=0.95)
+    ax.legend(loc="upper right", fontsize=6.1, frameon=True, framealpha=0.95)
     ax_b = ax
 
     # Panel (c): Ultra-Large-Scale Linear Complexity (10k -> 300k cells on A100-80GB)
@@ -966,17 +1072,26 @@ def make_p2_fig6_stability_phase_200k(
     sm = scale_v4[scale_v4["method"] == "CL-VSSC-Anchor (Smooth PI)"].sort_values("n_cells")
     lc = scale_v4[scale_v4["method"] == "CL-VSSC-Anchor (Local PI)"].sort_values("n_cells")
     ns_k = sm["n_cells"].to_numpy() / 1000.0
+    ax.axvspan(90.261, 330.0, color="#F3F6FA", alpha=0.85, zorder=0)
     l1 = ax.loglog(ns_k, sm["runtime_sec"], "-o", color="#0072B2", lw=2.0, markersize=4.8, label="Smooth PI Time (s)")
     l2 = ax.loglog(ns_k, lc["runtime_sec"], "-s", color="#9E0142", lw=1.9, markersize=4.6, label="Local PI Time (s)")
     ax.axvline(90.261, color="#555555", ls="--", lw=1.1)
-    ax.text(85.0, 11.2, "Real\n90.3k", ha="right", va="bottom", fontsize=6.2, color="#444444")
-    ax.text(97.0, 11.2, "Expanded\n150k–300k", ha="left", va="bottom", fontsize=6.2, color="#444444")
+    ax.text(85.0, 11.2, "Real\n90.3k", ha="right", va="bottom", fontsize=6.6, color="#444444")
+    ax.text(97.0, 11.2, "Expanded\n150k\u2013300k", ha="left", va="bottom", fontsize=6.6, color="#444444")
+    ax.annotate(
+        "MiniBatch k-means\n(>100k regime)",
+        xy=(150.0, 27.9), xytext=(125.0, 18.2),
+        arrowprops=dict(arrowstyle="->", color="#0072B2", lw=0.9),
+        fontsize=6.3, color="#003B5C", fontweight="bold",
+        bbox=dict(boxstyle="round,pad=0.16", facecolor="white", edgecolor="#CBD5E1", lw=0.6),
+    )
     ax.set_xlabel(r"Number of cells $N$ ($\times 10^3$, log scale)")
     ax.set_ylabel("A100 wall-clock runtime (s, log)", color="#003B5C")
+    ax.set_xlim(9.2, 330.0)
     ax.set_ylim(10.0, 75.0)
     ax.set_xticks([10, 25, 50, 90.261, 150, 200, 300])
     ax.get_xaxis().set_major_formatter(mpl.ticker.ScalarFormatter())
-    ax.set_xticklabels(["10", "25", "50", "90.3", "150", "200", "300"], fontsize=7.0)
+    ax.set_xticklabels(["10", "25", "50", "90.3", "150", "200", "300"], fontsize=7.4)
 
     ax_r = ax.twinx()
     ax_r.spines["top"].set_visible(False)
@@ -989,7 +1104,7 @@ def make_p2_fig6_stability_phase_200k(
     ax.set_title(rf"(c) Scaling $10\mathrm{{k}} \rightarrow 300\mathrm{{k}}$ ($\mathcal{{O}}(N^{{{vram_exp:.3f}}})$ VRAM)")
     ax.grid(True, which="both", alpha=0.20, ls=":")
     lines = l1 + l2 + l3 + l4
-    ax.legend(lines, [l.get_label() for l in lines], loc="upper left", ncol=2, fontsize=5.8, frameon=True, framealpha=0.94)
+    ax.legend(lines, [l.get_label() for l in lines], loc="upper left", ncol=2, fontsize=6.2, frameon=True, framealpha=0.94)
 
     # Panel (d): N = 200,000 Mid-Stream Step-Fault Self-Healing (inject_iter = 10)
     ax = axs[1, 1]
@@ -1017,17 +1132,18 @@ def make_p2_fig6_stability_phase_200k(
 
     ax.axvline(10, color="#B22222", ls="--", lw=1.3)
     ax.axvspan(10, 17, color="#FFF3E0", alpha=0.55)
-    ax.text(10.3, 0.90, "ADT step fault\n($t{=}10,\\;\\sigma{=}3, 50\\%$ drop)", fontsize=6.4, color="#8C1D18", va="top")
-    ax.text(13.8, 0.61, "7-iter\nself-heal\n(3.8–6.0s)", ha="center", va="center", fontsize=6.2, color="#8C3B00")
+    ax.text(4.8, 0.89, "Pre-fault clean\n($t < 10$)", ha="center", va="top", fontsize=6.4, color="#555555")
+    ax.text(10.4, 0.90, "ADT step fault\n($t{=}10,\\;\\sigma{=}3, 50\\%$ drop)", fontsize=6.6, color="#8C1D18", va="top")
+    ax.text(13.8, 0.62, "7-iter\nself-heal\n(3.8\u20136.0 s)", ha="center", va="center", fontsize=6.5, color="#8C3B00", fontweight="bold")
     ax.set_xlim(0, 30)
     ax.set_ylim(0.18, 0.94)
     ax.set_xlabel(r"Closed-loop iteration $t$ ($N=200{,}000$ cells)")
     ax.set_ylabel(r"Corrupted ADT weight $w_{\mathrm{ADT}}(t)$")
     ax.set_title(r"(d) $N=200{,}000$ Mid-Stream Step-Fault Self-Healing")
     ax.grid(alpha=0.20, ls=":")
-    ax.legend(loc="lower left", fontsize=5.8, frameon=True, framealpha=0.94)
+    ax.legend(loc="lower left", fontsize=6.2, frameon=True, framealpha=0.95)
 
-    fig.tight_layout(h_pad=2.1, w_pad=2.2)
+    fig.tight_layout(h_pad=2.2, w_pad=2.2)
 
     # Inset AFTER tight_layout: Dead-Zone Regime Distribution across common 7x7 grid (BIC + KIRC = 98 pts/bar)
     kp_dz = [0.5, 1.0, 1.5, 2.5, 6.0, 15.0, 40.0]
@@ -1035,7 +1151,7 @@ def make_p2_fig6_stability_phase_200k(
     sub_dz = phase_df[phase_df["k_p"].isin(kp_dz) & phase_df["kappa_i"].isin(kr_dz)]
     dz_vals = sorted(sub_dz["dead_zone"].unique())
     dz_counts = sub_dz.groupby(["dead_zone", "regime"]).size().unstack(fill_value=0).reindex(index=dz_vals, columns=regime_order, fill_value=0)
-    ax_in = inset_axes(ax_b, width="100%", height="100%", bbox_to_anchor=(0.45, 0.275, 0.51, 0.215), bbox_transform=ax_b.transAxes, borderpad=0)
+    ax_in = inset_axes(ax_b, width="100%", height="100%", bbox_to_anchor=(0.44, 0.28, 0.52, 0.24), bbox_transform=ax_b.transAxes, borderpad=0)
     bottom = np.zeros(len(dz_vals))
     x_dz = np.arange(len(dz_vals))
     for reg_name, reg_col in zip(regime_order, regime_colors):
@@ -1043,15 +1159,171 @@ def make_p2_fig6_stability_phase_200k(
         ax_in.bar(x_dz, vals, bottom=bottom, width=0.58, color=reg_col, edgecolor="white", linewidth=0.4)
         bottom += vals
     ax_in.set_xticks(x_dz)
-    ax_in.set_xticklabels([f"{d:.2f}" for d in dz_vals], fontsize=5.8)
-    ax_in.tick_params(axis="y", labelsize=5.8)
-    ax_in.set_xlabel(r"Dead-zone $\delta_{\mathrm{dz}}$", fontsize=6.0, labelpad=1)
-    ax_in.set_ylabel("Grid pts", fontsize=6.0, labelpad=1)
-    ax_in.set_title(r"$\delta_{\mathrm{dz}}$ Margin Shift (98 pts/bar)", fontsize=6.2, pad=2)
+    ax_in.set_xticklabels([f"{d:.2f}" for d in dz_vals], fontsize=6.2)
+    ax_in.tick_params(axis="y", labelsize=6.2)
+    ax_in.set_xlabel(r"Dead-zone $\delta_{\mathrm{dz}}$", fontsize=6.4, labelpad=1)
+    ax_in.set_ylabel("Grid pts", fontsize=6.4, labelpad=1)
+    ax_in.set_title(r"$\delta_{\mathrm{dz}}$ Margin Shift (98 pts/bar)", fontsize=6.6, pad=2)
     ax_in.set_ylim(0, 104)
 
     fig.savefig(FIG_DIR / "p2_fig6_stability_phase_200k.pdf", bbox_inches="tight")
     plt.close(fig)
+
+
+def make_p2_sfig1_tightness(p1_df: pd.DataFrame, p23_df: pd.DataFrame) -> None:
+    """Supplementary Fig. S1: Empirical verification of Propositions 1-3 (Gram exactness, PI log-ratio, ISS/DK tightness)."""
+    fig, axs = plt.subplots(1, 3, figsize=(12.8, 3.95))
+
+    # Panel (a): Prop. 1 Exact Anchor Gram Equivalence (FP64 & FP32 across n = 500..4000)
+    ax = axs[0]
+    ns = sorted(p1_df["n_cells"].unique())
+    for prec, col, mk, ls in [("fp64", "#0072B2", "o", "-"), ("fp32", "#D55E00", "s", "--")]:
+        sub = p1_df[p1_df["precision"] == prec].groupby("n_cells")[["max_eig_err", "sin_theta_fro"]].max().reindex(ns)
+        ax.loglog(ns, sub["max_eig_err"], marker=mk, ls=ls, color=col, lw=1.9, markersize=5.0, label=f"{prec.upper()} Max Eig Error")
+        ax.loglog(ns, sub["sin_theta_fro"], marker=mk, ls=":", color=col, lw=1.6, markersize=4.4, alpha=0.85, label=f"{prec.upper()} Max $\\|\\sin\\Theta\\|_F$")
+    ax.set_xticks(ns)
+    ax.get_xaxis().set_major_formatter(mpl.ticker.ScalarFormatter())
+    ax.set_xticklabels([f"{int(v):,}" for v in ns], fontsize=7.6)
+    ax.set_xlabel(r"Sample size $n$ ($m \in [64, 384]$)")
+    ax.set_ylabel("Max numerical discrepancy vs. dense $L_{\\mathrm{bip}}$")
+    ax.set_ylim(1e-16, 2e-3)
+    ax.set_title("(a) Prop. 1: Exact Gram vs. Dense $L_{\\mathrm{bip}}$")
+    ax.grid(True, which="both", alpha=0.22, ls=":")
+    ax.legend(loc="center left", fontsize=6.4, frameon=True, framealpha=0.94)
+
+    # Panel (b): Prop. 2 Empirical Equilibrium Log-Ratio vs. Predicted -(1+kappa_I)/tau * Delta d
+    ax = axs[1]
+    sub_b = p23_df[p23_df["noise_sigma"] >= 0.25]
+    x_grid = np.linspace(-2.6, 0.2, 100)
+    ax.plot(x_grid, x_grid, color="#222222", lw=1.2, ls="--", label="Exact Prop. 2 identity ($y=x$)", zorder=2)
+    ctrl_specs = [
+        ("Smooth PI", "#0072B2", "o"),
+        ("Null-SNR PI", "#9E0142", "*"),
+        ("P-only", "#56B4E9", "^"),
+        ("DZ-PI", "#009E73", "P"),
+    ]
+    for cname, col, mk in ctrl_specs:
+        sc = sub_b[sub_b["controller"] == cname]
+        ax.scatter(
+            sc["pred_log_ratio"], sc["emp_log_ratio"],
+            color=col, marker=mk, s=24 if mk != "*" else 38, alpha=0.85, label=cname, zorder=4,
+        )
+    mae_sm = float(sub_b[(sub_b["controller"] == "Smooth PI") & (sub_b["noise_sigma"] >= 1.0)]["prop2_abs_err"].mean())
+    ax.annotate(
+        f"Smooth PI MAE = {mae_sm:.4f}\n($\\sigma \\geq 1.0$)",
+        xy=(-1.7, -1.7), xytext=(-1.35, -2.35),
+        arrowprops=dict(arrowstyle="->", color="#0072B2", lw=0.9),
+        fontsize=6.5, color="#003B5C", fontweight="bold",
+        bbox=dict(boxstyle="round,pad=0.18", facecolor="#F5F9FC", edgecolor="#B5D3E7", lw=0.6),
+    )
+    ax.annotate(
+        "DZ-PI stall\n($\\Delta e \\leq 0.14$)",
+        xy=(0.0, 0.0), xytext=(-0.82, -0.18),
+        arrowprops=dict(arrowstyle="->", color="#009E73", lw=0.9),
+        fontsize=6.4, color="#005A40", fontweight="bold",
+        bbox=dict(boxstyle="round,pad=0.18", facecolor="#EEF8F3", edgecolor="#80CBB2", lw=0.6),
+    )
+    ax.set_xlim(-2.65, 0.25)
+    ax.set_ylim(-2.65, 0.25)
+    ax.set_xlabel(r"Prop. 2 prediction $-\frac{1+\kappa_I}{\tau}(d_b^* - d_g^*)$")
+    ax.set_ylabel(r"Empirical $\log(w_b(T) / w_g(T))$")
+    ax.set_title("(b) Prop. 2: Exponential Attenuation & Dead-Zone Stall")
+    ax.grid(alpha=0.22, ls=":")
+    ax.legend(loc="upper left", fontsize=6.4, frameon=True, framealpha=0.94)
+
+    # Panel (c): Prop. 3 Weyl-Davis-Kahan Bound Tightness across fault severities sigma in [0.25, 4]
+    ax = axs[2]
+    sigs = [s for s in sorted(p23_df["noise_sigma"].unique()) if s > 0.0]
+    plot_specs = [
+        ("Smooth PI", "sin_theta_fro", "Smooth PI: emp. $\\|\\sin\\Theta\\|_F$", "#0072B2", "-", "o"),
+        ("Smooth PI", "b_dk_proj", "Smooth PI: $B_{\\mathrm{DK,proj}}$", "#0072B2", "--", "s"),
+        ("Smooth PI", "b_dk_op", "Smooth PI: $B_{\\mathrm{DK},2}$", "#01665E", ":", "^"),
+        ("w/o Feedback", "sin_theta_fro", "w/o FB: emp. $\\|\\sin\\Theta\\|_F$", "#4D4D4D", "-", "x"),
+        ("w/o Feedback", "b_dk_proj", "w/o FB: $B_{\\mathrm{DK,proj}}$", "#D55E00", "-.", "D"),
+    ]
+    for ctrl, metric_col, lbl, col, ls, mk in plot_specs:
+        grp = p23_df[p23_df["controller"] == ctrl].groupby("noise_sigma")[metric_col]
+        means = grp.mean().reindex(sigs)
+        se = (grp.std() / np.sqrt(grp.count())).reindex(sigs).fillna(0.0)
+        ax.errorbar(sigs, means.to_numpy(), yerr=se.to_numpy(), label=lbl, color=col, ls=ls, marker=mk, lw=1.8, markersize=4.4, capsize=2.0)
+    ax.set_yscale("log")
+    ax.set_ylim(6e-3, 2.2)
+    ax.set_xticks(sigs)
+    ax.set_xticklabels(["0.25", "0.5", "1.0", "2.0", "3.0", "4.0"], fontsize=7.6)
+    ax.set_xlabel(r"Corruption severity $\sigma$ ($\sigma{=}0$: $0.000$; up to $60\%$ drop)")
+    ax.set_ylabel(r"Subspace rotation & DK upper bound (log)")
+    ax.set_title("(c) Prop. 3: ISS & Davis\u2013Kahan Tightness (5 Seeds)")
+    ax.grid(True, which="both", alpha=0.22, ls=":")
+    ax.legend(loc="lower right", fontsize=6.1, frameon=True, framealpha=0.95)
+
+    fig.tight_layout(w_pad=2.0)
+    fig.savefig(FIG_DIR / "p2_sfig1_iss_dk_tightness.pdf", bbox_inches="tight")
+    plt.close(fig)
+
+
+def write_p2_stab5_tightness_sc_stats(p1_df: pd.DataFrame, p23_df: pd.DataFrame, sc_stats: pd.DataFrame) -> None:
+    """Generate Supplementary Table S-V: Prop. 1-3 bound tightness ledger + multi-scale CITE-seq Wilcoxon stats."""
+    s_sel = p23_df[p23_df["noise_sigma"].isin([0.5, 2.0, 4.0])].groupby(["noise_sigma", "controller"])[
+        ["w_corr", "dL_2", "sin_theta_fro", "b_dk_proj", "b_dk_op", "b_prop3_emp"]
+    ].mean()
+
+    lines = [
+        r"\begin{table*}[t]",
+        r"\centering",
+        r"\caption{Empirical Tightness of Propositions~1--3 ($n=240$, $c=4$, 5 Seeds) and Multi-Scale CITE-seq Paired Wilcoxon Tests}",
+        r"\label{tab:p2_stab5}",
+        r"\scriptsize",
+        r"\renewcommand{\arraystretch}{1.13}",
+        r"\setlength{\tabcolsep}{3.0pt}",
+        r"\begin{tabular}{llcccccc}",
+        r"\toprule",
+        r"\multicolumn{8}{c}{\textbf{Part A: Prop.~3 Spectral ISS Margin \& Weyl--Davis--Kahan Hierarchy ($\Delta\lambda_c^* = 0.707$, 175/175 Non-Vacuous)}} \\",
+        r"\midrule",
+        r"Fault Level & Controller & $w_{\mathrm{corr}}$ & $\Delta_2 {=} \|L{-}L^*\|_2$ & $\|\sin\Theta\|_F$ & $B_{\mathrm{DK,proj}}$ & $B_{\mathrm{DK},2}$ & Eq.~(7) $B_{\mathrm{Prop3}}$ \\",
+        r"\midrule",
+    ]
+    for sig, sig_lbl in [(0.5, r"$\sigma{=}0.5$ (7.5\% drop)"), (2.0, r"$\sigma{=}2.0$ (30\% drop)"), (4.0, r"$\sigma{=}4.0$ (60\% drop)")]:
+        for c_idx, cname in enumerate(["Smooth PI", "Null-SNR PI", "DZ-PI", "w/o Feedback"]):
+            row = s_sel.loc[(sig, cname)]
+            prefix = sig_lbl if c_idx == 0 else ""
+            lines.append(
+                f"{prefix} & {cname} & {row['w_corr']:.4f} & {row['dL_2']:.4f} & "
+                f"{row['sin_theta_fro']:.4f} & {row['b_dk_proj']:.4f} & {row['b_dk_op']:.4f} & {row['b_prop3_emp']:.4f} \\\\"
+            )
+        lines.append(r"\midrule")
+
+    lines.extend([
+        r"\multicolumn{8}{c}{\textbf{Part B: Multi-Scale CITE-seq Paired One-Sided Wilcoxon Signed-Rank Tests (10k Bidir.\ \& 10k+200k)}} \\",
+        r"\midrule",
+        r"Slice & Metric & Reference & Comparator & $W/N$ & Ref / Comp & $\Delta$ Mean & Wilcoxon $p$ / $q$ \\",
+        r"\midrule",
+    ])
+
+    selected_rows = [
+        ("Bidirectional_10k_Weight_Suppression", "w_corrupted_reduction", "CL-VSSC-Anchor", "Attention-MOAE", "10k Bidir.", r"$w_{\mathrm{corr}}$ drop"),
+        ("Bidirectional_10k_Weight_Suppression", "w_corrupted_reduction", "CL-VSSC-Anchor", "Seurat-WNN", "10k Bidir.", r"$w_{\mathrm{corr}}$ drop"),
+        ("Bidirectional_10k_Weight_Suppression", "w_corrupted_reduction", "CL-VSSC-Anchor (Null-SNR)", "Attention-MOAE", "10k Bidir.", r"$w_{\mathrm{corr}}$ drop"),
+        ("WorstCase_10k_Modality_ARI", "min_modality_ari", "CL-VSSC-Anchor", "Attention-MOAE", "10k Worst", r"$\min_v \mathrm{ARI}_v$"),
+        ("WorstCase_10k_Modality_ARI", "min_modality_ari", "CL-VSSC-Anchor", "DZ-PI", "10k Worst", r"$\min_v \mathrm{ARI}_v$"),
+        ("Pooled_10k_200k_ADT_Recovery", "gt_ari_gain", "Smooth PI", "DZ-PI", "10k+200k", r"ARI retention"),
+        ("Pooled_10k_200k_ADT_Recovery", "gt_ari_gain", "Null-SNR PI", "w/o FB", "10k+200k", r"ARI retention"),
+        ("Pooled_10k_200k_ADT_Recovery", "w_adt_reduction", "Null-SNR PI", "DZ-PI", "10k+200k", r"$w_{\mathrm{ADT}}$ drop"),
+    ]
+    for suite, met, ref, comp, slbl, mlbl in selected_rows:
+        comp_full = "CL-VSSC-Anchor (DZ-PI)" if (suite == "WorstCase_10k_Modality_ARI" and comp == "DZ-PI") else comp
+        r = sc_stats[(sc_stats["suite"] == suite) & (sc_stats["metric"] == met) & (sc_stats["reference"] == ref) & (sc_stats["comparator"] == comp_full)].iloc[0]
+        ref_short = DISPLAY_P2.get(ref, ref)
+        comp_short = DISPLAY_P2.get(comp_full, comp_full)
+        p_s = _fmt_q(float(r['wilcoxon_p']))
+        q_s = _fmt_q(float(r['bh_fdr_q']))
+        pq_cell = p_s if p_s == q_s else f"{p_s} / {q_s}"
+        lines.append(
+            f"{slbl} & {mlbl} & {ref_short} & {comp_short} & {int(r['wins'])}/{int(r['n_pairs'])} & "
+            f"{r['ref_mean']:.3f} / {r['comp_mean']:.3f} & ${r['mean_diff']:+.3f}$ & {pq_cell} \\\\"
+        )
+
+    lines.extend([r"\bottomrule", r"\end{tabular}", r"\end{table*}"])
+    (TAB_DIR / "p2_stab5_tightness_sc_stats.tex").write_text("\n".join(lines) + "\n")
 
 
 def write_p2_supplementary_tables(
@@ -1276,7 +1548,7 @@ def make_graphical_abstract(
 
     draw_box(ax_diag, 2, 33, 27, 17, "Stiefel Plant", "Orthogonal $Z,\\, U^{(v)}$\nOperator-norm $\\sigma_{\\max}^2$\nDense $A^{(v)}$ / Anchor $\\tilde{B}^{(v)}$", fc="#EDF5FB", ec="#0072B2")
     draw_box(ax_diag, 37, 33, 30, 17, "Dual Eigengap Actuator", "Anchor Gram $\\mathcal{O}(nm^2)$\nKy Fan pruning $\\mu(t)$\nOpens gap $\\Delta\\lambda_c$ (ISS)", fc="#EEF8F3", ec="#009E73", title_color="#005A40")
-    draw_box(ax_diag, 74, 34, 24, 15, "Controlled Subtypes", "Eigenvectors $F(T)$\nDavis--Kahan bound\n90k--300k linear VRAM", fc="#F4F6F8", ec="#444444", title_color="#222222")
+    draw_box(ax_diag, 74, 34, 24, 15, "Controlled Subtypes", "Eigenvectors $F(T)$\nDavis\u2013Kahan bound\n90k\u2013300k linear VRAM", fc="#F4F6F8", ec="#444444", title_color="#222222")
     draw_box(ax_diag, 52, 5, 44, 17, "Cut & Null-SNR Fault Sensor", "Intrinsic/consensus cuts + DOF residual $e_v(t)$\nNull-SNR column shuffle + double-centered $\\tilde{\\delta}^{\\mathrm{loc}}$", fc="#FFF6ED", ec="#D55E00", title_color="#8C3B00")
     draw_box(ax_diag, 3, 5, 42, 17, "Anti-Windup PI Simplex Controller", "Leaky integrator $I_v$ (BIBO) + $\\delta_{\\mathrm{dz}}{=}0$\nExponential fault rejection $e^{-(1+\\kappa_I)\\Delta e/\\tau}$", fc="#FDF3F8", ec="#CC79A7", title_color="#782857")
 
@@ -1366,6 +1638,9 @@ def main() -> None:
     heal_df = pd.read_csv(RES4_DIR / "fault_self_healing_200k_v4.csv")
     heal_trajs = json.loads((RES4_DIR / "fault_self_healing_200k_traj_v4.json").read_text())
     v4_env = json.loads((RES4_DIR / "v4_env.json").read_text())
+    p1_df = pd.read_csv(RES4_DIR / "prop_1_gram_exactness_v4.csv")
+    p23_df = pd.read_csv(RES4_DIR / "prop_bound_tightness_v4.csv")
+    sc_stats = pd.read_csv(RES4_DIR / "sc_statistical_rigor_v4.csv")
 
     make_p2_fig1_control_loop()
     make_p2_fig2_dynamics(traj, traj3)
@@ -1373,10 +1648,12 @@ def main() -> None:
     make_p2_fig4_singlecell_scale(sc_bench, sc_fault, scale, sc_bench3, sc_fault3, sc_scale3)
     make_p2_fig5_sensitivity(sens_pi, sens_mu, sens_anc)
     make_p2_fig6_stability_phase_200k(phase_df, phase_trajs, scale_v4, heal_df, heal_trajs, v4_env)
+    make_p2_sfig1_tightness(p1_df, p23_df)
     write_p2_tab1_controller_ablation(bench, ksens, stress, traj, tcga3, ksens3, stress3, traj3)
     write_p2_tab2_fault_stress(stress, stress3)
     write_p2_tab3_singlecell(sc_bench, sc_fault, scale, sc_bench3, sc_fault3, sc_scale3)
     write_p2_supplementary_tables(summary, bench, stress, tcga3, stress3, sc_bench, sc_fault, sc_bench3, sc_fault3)
+    write_p2_stab5_tightness_sc_stats(p1_df, p23_df, sc_stats)
     make_graphical_abstract(stress, stress3, heal_df, heal_trajs, v4_env)
     print("Generated Paper 2 assets:", len(list(FIG_DIR.glob("*.pdf"))), "figs,", len(list(TAB_DIR.glob("*.tex"))), "tabs + Graphical Abstract")
 
