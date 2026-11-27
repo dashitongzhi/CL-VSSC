@@ -689,6 +689,7 @@ class CLVSSCAnchor:
         self,
         views: List[np.ndarray],
         step_fault: Optional[Dict[str, object]] = None,
+        return_anchor_spectral: bool = False,
     ) -> Dict[str, object]:
         torch.manual_seed(self.seed)
         np.random.seed(self.seed)
@@ -707,6 +708,7 @@ class CLVSSCAnchor:
         X_cat = torch.cat(X_list, dim=1)
         r = min(self.shared_dim, n - 1, X_cat.shape[1])
         Z, _ = fast_left_svd(X_cat, r)
+        del X_cat
         P_list = [Z.T @ x for x in X_list]
 
         U_list: List[Optional[torch.Tensor]] = []
@@ -714,10 +716,11 @@ class CLVSSCAnchor:
         for v_idx, x in enumerate(X_list):
             if self.use_variable_separation:
                 r_v = max(1, min(self.spec_dim, n - r - 1 if n - r > 2 else max(1, n // 6), x.shape[1]))
-                res = x - Z @ P_list[v_idx]
-                res = res - Z @ (Z.T @ res)
+                res = torch.addmm(x, Z, P_list[v_idx], beta=1.0, alpha=-1.0)
+                res.sub_(Z @ (Z.T @ res))
                 u_v, _ = fast_left_svd(res, r_v)
                 q_v = u_v.T @ res
+                del res
                 U_list.append(u_v)
                 Q_list.append(q_v)
             else:
@@ -789,10 +792,14 @@ class CLVSSCAnchor:
             lyap = 0.0
             c_float = float(self.n_clusters)
             for v_i, x in enumerate(X_list):
-                recon = cur_Z @ cur_P[v_i]
-                if cur_U[v_i] is not None and cur_Q[v_i] is not None:
-                    recon = recon + cur_U[v_i] @ cur_Q[v_i]
-                rec_rel = (float((x - recon).pow(2).sum().item()) / x_norms[v_i]) / dof_scales[v_i]
+                err_sq = 0.0
+                for start_i in range(0, x.shape[0], 32768):
+                    end_i = min(start_i + 32768, x.shape[0])
+                    blk = x[start_i:end_i] - cur_Z[start_i:end_i] @ cur_P[v_i]
+                    if cur_U[v_i] is not None and cur_Q[v_i] is not None:
+                        blk = blk - cur_U[v_i][start_i:end_i] @ cur_Q[v_i]
+                    err_sq += float(blk.pow(2).sum().item())
+                rec_rel = (err_sq / x_norms[v_i]) / dof_scales[v_i]
                 # Exact Tr(F^T (I - Bt_v Bt_v^T) F) = c - ||Bt_v^T F||_F^2
                 proj = cur_Bt[v_i].T @ cur_F
                 cons_cut = max(0.0, (c_float - float(proj.pow(2).sum().item()))) / max(1, self.n_clusters)
@@ -840,12 +847,13 @@ class CLVSSCAnchor:
                 x_norms[v_f] = float(x_normed.pow(2).sum().item()) + 1e-8
                 op_norm2[v_f] = float(fast_left_svd(x_normed, 2)[1][0].pow(2).item()) + 1e-8
                 if self.use_variable_separation and U_list[v_f] is not None:
-                    res_f = x_normed - Z @ (Z.T @ x_normed)
+                    res_f = torch.addmm(x_normed, Z, Z.T @ x_normed, beta=1.0, alpha=-1.0)
                     r_vf = U_list[v_f].shape[1]
                     u_vf, _ = fast_left_svd(res_f, r_vf)
                     u_vf = polar_orthogonalize(u_vf - Z @ (Z.T @ u_vf))
                     U_list[v_f] = u_vf
                     Q_list[v_f] = u_vf.T @ res_f
+                    del res_f
                     P_list[v_f] = Z.T @ (x_normed - u_vf @ Q_list[v_f])
                     x_sh_f = x_normed - self.beta_u * (u_vf @ Q_list[v_f])
                 else:
@@ -878,13 +886,14 @@ class CLVSSCAnchor:
 
             for v_i, x in enumerate(X_list):
                 if self.use_variable_separation:
-                    res = x - Z @ (Z.T @ x)
+                    res = torch.addmm(x, Z, Z.T @ x, beta=1.0, alpha=-1.0)
                     r_v = U_list[v_i].shape[1]
                     U_cand, _ = fast_left_svd(res, r_v)
                     U_cand = U_cand - Z @ (Z.T @ U_cand)
                     U_cand = polar_orthogonalize(U_cand)
                     U_list[v_i] = U_cand
                     Q_list[v_i] = U_cand.T @ res
+                    del res
                     P_list[v_i] = Z.T @ (x - U_list[v_i] @ Q_list[v_i])
                 else:
                     P_list[v_i] = Z.T @ x
@@ -992,4 +1001,12 @@ class CLVSSCAnchor:
         }
         if self.use_local_pi:
             res_dict["local_weights"] = W_loc.detach().cpu().numpy()
+        if return_anchor_spectral:
+            g_fin = Bt_S.T @ Bt_S
+            g_fin = 0.5 * (g_fin + g_fin.T)
+            s2_all = torch.linalg.eigvalsh(g_fin.double()).flip(0).clamp(1e-10, 1.0)
+            res_dict["F_eig"] = F.detach().cpu().numpy()
+            res_dict["Bt_S"] = Bt_S.detach().cpu().numpy()
+            res_dict["U_anc"] = U_anc.detach().cpu().numpy()
+            res_dict["lap_evals"] = (1.0 - s2_all).clamp_min(0.0).detach().cpu().numpy()
         return res_dict

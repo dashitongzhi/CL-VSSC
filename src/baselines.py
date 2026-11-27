@@ -11,7 +11,10 @@ from scipy.optimize import linear_sum_assignment
 from sklearn.cluster import KMeans, MiniBatchKMeans
 from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score, silhouette_score
 from sklearn.mixture import GaussianMixture
-from lifelines.statistics import multivariate_logrank_test
+try:
+    from lifelines.statistics import multivariate_logrank_test
+except ImportError:  # pragma: no cover - optional for survival-free GPU benchmarks
+    multivariate_logrank_test = None
 
 from cl_vssc import (
     bipartite_spectral_eigendecomposition,

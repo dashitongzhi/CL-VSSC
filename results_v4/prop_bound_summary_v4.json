@@ -61,6 +61,8 @@
     "bidirectional_10k_w_supp_max_q": 0.000244140625,
     "worstcase_10k_anchor_mean_ari": 0.16656295833227894,
     "worstcase_10k_anchor_std_ari": 0.009621821353886284,
-    "pooled_adt_n8_max_p": 0.00390625
+    "pooled_adt_n8_max_p": 0.00390625,
+    "standalone_200k_l4_10seed_max_p": 0.0009765625,
+    "standalone_200k_l4_10seed_max_q": 0.0009765625
   }
 }

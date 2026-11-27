@@ -1293,7 +1293,7 @@ def write_p2_stab5_tightness_sc_stats(p1_df: pd.DataFrame, p23_df: pd.DataFrame,
         lines.append(r"\midrule")
 
     lines.extend([
-        r"\multicolumn{8}{c}{\textbf{Part B: Multi-Scale CITE-seq Paired One-Sided Wilcoxon Signed-Rank Tests (10k Bidir.\ \& 10k+200k)}} \\",
+        r"\multicolumn{8}{c}{\textbf{Part B: Multi-Scale \& Standalone 200k (10-Seed L4) CITE-seq Paired One-Sided Wilcoxon Tests}} \\",
         r"\midrule",
         r"Slice & Metric & Reference & Comparator & $W/N$ & Ref / Comp & $\Delta$ Mean & Wilcoxon $p$ / $q$ \\",
         r"\midrule",
@@ -1305,9 +1305,10 @@ def write_p2_stab5_tightness_sc_stats(p1_df: pd.DataFrame, p23_df: pd.DataFrame,
         ("Bidirectional_10k_Weight_Suppression", "w_corrupted_reduction", "CL-VSSC-Anchor (Null-SNR)", "Attention-MOAE", "10k Bidir.", r"$w_{\mathrm{corr}}$ drop"),
         ("WorstCase_10k_Modality_ARI", "min_modality_ari", "CL-VSSC-Anchor", "Attention-MOAE", "10k Worst", r"$\min_v \mathrm{ARI}_v$"),
         ("WorstCase_10k_Modality_ARI", "min_modality_ari", "CL-VSSC-Anchor", "DZ-PI", "10k Worst", r"$\min_v \mathrm{ARI}_v$"),
-        ("Pooled_10k_200k_ADT_Recovery", "gt_ari_gain", "Smooth PI", "DZ-PI", "10k+200k", r"ARI retention"),
         ("Pooled_10k_200k_ADT_Recovery", "gt_ari_gain", "Null-SNR PI", "w/o FB", "10k+200k", r"ARI retention"),
-        ("Pooled_10k_200k_ADT_Recovery", "w_adt_reduction", "Null-SNR PI", "DZ-PI", "10k+200k", r"$w_{\mathrm{ADT}}$ drop"),
+        ("Standalone_200k_L4_10Seed", "gt_ari_gain", "Smooth PI", "DZ-PI", "200k L4", r"ARI gain"),
+        ("Standalone_200k_L4_10Seed", "w_adt_reduction", "Null-SNR PI", "w/o FB", "200k L4", r"$w_{\mathrm{ADT}}$ drop"),
+        ("Standalone_200k_L4_10Seed", "sin_theta_F45_reduction", "Local PI", "DZ-PI", "200k L4", r"$\|\sin\Theta_{45}\|_F$ drop"),
     ]
     for suite, met, ref, comp, slbl, mlbl in selected_rows:
         comp_full = "CL-VSSC-Anchor (DZ-PI)" if (suite == "WorstCase_10k_Modality_ARI" and comp == "DZ-PI") else comp

@@ -412,6 +412,26 @@ def run_sc_statistical_rigor() -> Tuple[pd.DataFrame, Dict[str, object]]:
                 }
             )
 
+    v5_env_path = RES4_DIR / "v5_l4_env.json"
+    if v5_env_path.exists():
+        v5_env = json.loads(v5_env_path.read_text())
+        for rec in v5_env.get("standalone_wilcoxon_stats", []):
+            rows.append(
+                {
+                    "suite": "Standalone_200k_L4_10Seed",
+                    "metric": rec["metric"],
+                    "reference": name_map_200k.get(rec["reference"], rec["reference"]),
+                    "comparator": name_map_200k.get(rec["comparator"], rec["comparator"]),
+                    "n_pairs": int(rec["n_seeds"]),
+                    "ref_mean": float(rec["ref_mean"]),
+                    "comp_mean": float(rec["comp_mean"]),
+                    "mean_diff": float(rec["mean_diff"]),
+                    "wins": int(rec["wins"]),
+                    "wilcoxon_p": float(rec["wilcoxon_p"]),
+                    "bh_fdr_q": float(rec["bh_fdr_q"]),
+                }
+            )
+
     df_stats = pd.DataFrame(rows)
     df_stats.to_csv(RES4_DIR / "sc_statistical_rigor_v4.csv", index=False)
 
@@ -421,6 +441,10 @@ def run_sc_statistical_rigor() -> Tuple[pd.DataFrame, Dict[str, object]]:
         "worstcase_10k_anchor_std_ari": float(wc["CL-VSSC-Anchor"].std()),
         "pooled_adt_n8_max_p": float(df_stats[df_stats["suite"] == "Pooled_10k_200k_ADT_Recovery"]["wilcoxon_p"].max()),
     }
+    l4_sub = df_stats[df_stats["suite"] == "Standalone_200k_L4_10Seed"]
+    if len(l4_sub) > 0:
+        sc_summary["standalone_200k_l4_10seed_max_p"] = float(l4_sub["wilcoxon_p"].max())
+        sc_summary["standalone_200k_l4_10seed_max_q"] = float(l4_sub["bh_fdr_q"].max())
     return df_stats, sc_summary
 
 
