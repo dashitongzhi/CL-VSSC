@@ -4,7 +4,7 @@ Standalone 9-page IEEE Transactions manuscript (100% self-contained control-theo
 
 - **Target Venues**: *IEEE Transactions on Cybernetics (TCYB)*, *IEEE Transactions on Neural Networks and Learning Systems (TNNLS)*, *IEEE TSMC: Systems*, or *Information Fusion*
 - **Public GitHub Repository**: [https://github.com/dashitongzhi/CL-VSSC](https://github.com/dashitongzhi/CL-VSSC)
-- **Compiled Manuscript (9 pages) & Supplementary**: [CL-VSSC_ClosedLoop_Control_IEEE.pdf](CL-VSSC_ClosedLoop_Control_IEEE.pdf) (SHA-256 identical to [manuscript/main.pdf](manuscript/main.pdf)), [CL-VSSC_Supplementary_IEEE.pdf](CL-VSSC_Supplementary_IEEE.pdf) (Tables S-I–S-IV & expanded proofs)
+- **Compiled Manuscript (9 pages) & Supplementary (6 pages)**: [CL-VSSC_ClosedLoop_Control_IEEE.pdf](CL-VSSC_ClosedLoop_Control_IEEE.pdf) (SHA-256 identical to [manuscript/main.pdf](manuscript/main.pdf)), [CL-VSSC_Supplementary_IEEE.pdf](CL-VSSC_Supplementary_IEEE.pdf) (6 pages: Fig. S1, Tables S-I–S-V, and expanded proofs; SHA-256 identical to [manuscript/supplementary.pdf](manuscript/supplementary.pdf))
 - **TeX Source & References (30 verified entries)**: [manuscript/main.tex](manuscript/main.tex), [manuscript/supplementary.tex](manuscript/supplementary.tex), [manuscript/references.bib](manuscript/references.bib)
 - **Turnkey Submission Kit**: [SUBMISSION_GUIDE.md](SUBMISSION_GUIDE.md), Graphical Abstract ([PDF](submission/Graphical_Abstract.pdf) / [PNG](submission/Graphical_Abstract.png)), PDF Cover Letters ([IEEE TCYB](submission/Cover_Letter_IEEE_TCYB.pdf), [IEEE TNNLS](submission/Cover_Letter_IEEE_TNNLS.pdf), [Information Fusion](submission/Cover_Letter_Information_Fusion.pdf)), [Elsevier Highlights](submission/Highlights_Elsevier.pdf), [DECLARATIONS_AND_METADATA.md](submission/DECLARATIONS_AND_METADATA.md), and 1-command stamper [`src/apply_author_info.py`](src/apply_author_info.py)
 - **Control & SJTU 816 Chinese Study Guide**: [STUDY_GUIDE_CN.md](STUDY_GUIDE_CN.md)
@@ -14,12 +14,12 @@ Standalone 9-page IEEE Transactions manuscript (100% self-contained control-theo
 ## Folder Contents
 
 - `CL-VSSC_ClosedLoop_Control_IEEE.pdf`: Publication-ready 9-page `IEEEtran` manuscript (7 main display equations + 3 formal propositions with proofs in Appendix A, 6 figures, 3 tables).
-- `manuscript/`: Self-contained LaTeX source (`main.tex`, `references.bib`, generated `figures/p2_fig1..6.pdf`, `tables/p2_tab1..3.tex`).
+- `manuscript/`: Self-contained zero-warning `IEEEtran` source (`main.tex`, `supplementary.tex`, `references.bib`, generated `figures/p2_fig1..6.pdf` + `p2_sfig1_iss_dk_tightness.pdf`, `tables/p2_tab1..3.tex` + `p2_stab1..5.tex`).
 - `results_v2/`: `9` verified NVIDIA A100-SXM4-40GB CSV/JSON files (`tcga_benchmark_v2.csv`, `fault_tolerance_v2.csv`, `diagnostics_trajectories_v2.json`, `singlecell_benchmark_v2.csv`, `sc_fault_v2.csv`, `scalability_v2.csv`, etc.).
 - `results_v3/`: `11` verified NVIDIA L4 CSV/JSON files (`tcga_null_snr_v3.csv`, `fault_null_snr_v3.csv`, `sc_local_pi_v3.csv`, `sc_fault_local_pi_v3.csv`, `sc_scale_local_pi_v3.csv`, `sensitivity_{pi_grid,mu,anchors}_v3.csv`, etc.).
-- `results_v4/`: `6` verified NVIDIA A100-SXM4-80GB CSV/JSON files (`pi_stability_phase_v4.csv`, `pi_phase_trajectories_v4.json`, `scale_200k_v4.csv`, `fault_self_healing_200k_v4.csv`, `fault_self_healing_200k_traj_v4.json`, `v4_env.json`).
+- `results_v4/`: `10` verified CSV/JSON files (`pi_stability_phase_v4.csv`, `pi_phase_trajectories_v4.json`, `scale_200k_v4.csv`, `fault_self_healing_200k_v4.csv`, `fault_self_healing_200k_traj_v4.json`, `v4_env.json`, `prop_1_gram_exactness_v4.csv`, `prop_bound_tightness_v4.csv`, `prop_bound_summary_v4.json`, `sc_statistical_rigor_v4.csv`).
 - `colab_cl_vssc_benchmark.ipynb`: Self-contained 7-cell Colab A100/L4 reproduction notebook (automatically mounts Google Drive in Colab and syncs `results_v2/`, `results_v3/`, `.npz` weights/embeddings, zip bundles, and run manifests into `MyDrive/Paper/Paper2_CL-VSSC_ClosedLoop_Control/`).
-- `src/`: Closed-loop solvers (`cl_vssc.py`), baselines (`baselines.py`), TCGA/CITE-seq benchmark runners (`run_v2_tcga_suite.py`, `run_v2_singlecell_suite.py`, `run_v3_upgrades.py`, `run_v4_a100_control_upgrades.py`), figure/table generator (`make_assets.py`), and consistency checker (`verify_paper.py`).
+- `src/`: Closed-loop solvers (`cl_vssc.py`), baselines (`baselines.py`), TCGA/CITE-seq benchmark runners (`run_v2_tcga_suite.py`, `run_v2_singlecell_suite.py`, `run_v3_upgrades.py`, `run_v4_a100_control_upgrades.py`), Propositions 1–3 tightness & CITE-seq statistical auditor (`run_v5_rigor_diagnostics.py`), figure/table generator (`make_assets.py`), submission compiler (`build_submission_bundle.py`), and consistency checker (`verify_paper.py`).
 - `tests/smoke_test.py`: Offline regression verification suite.
 
 ---
@@ -41,15 +41,20 @@ Standalone 9-page IEEE Transactions manuscript (100% self-contained control-theo
    - **536-Point $(K_p, K_i, \delta_{\mathrm{dz}})$ Phase Map**: Separates `Under-Actuated`, `Convergent` (`30/121` BIC, `15/121` KIRC; default $K_p=1.5,\kappa_I=0.35$ settles in `4–5` steps), `Oscillatory`, and `Collapse / Unstable` ($\Delta\mathcal{V}>0$ or single-view lock-in), showing $\delta_{\mathrm{dz}} \in [0, 0.25]$ shrinks Collapse (`56 -> 31 -> 1 -> 0` over the common 98-point grid) while widening Under-Actuated stalling (`13 -> 21`).
    - **10k–300k Linear Scaling & $N=200\text{k}$ Step-Fault Self-Healing**: Scales from real `GSE194122` (`90,261`) to `GSE194122-Expanded` (`300,000` cells in `53.56 s` Smooth PI / `52.98 s` Local PI, `17.55–18.04 GB` VRAM, $\mathcal{O}(N^{0.9955})$ VRAM); at $N=200,000$, recovers $90\%$ from a mid-stream $t=10$ ADT step fault within `7` iterations (`3.82 s` Smooth PI, `5.20 s` Null-SNR ARI `0.195`, `6.03 s` Local PI ARI `0.203`), while `DZ-PI` stalls at `0.500` (`0.136` ARI).
 
+6. **Propositions 1–3 Numerical Tightness & Multi-Scale CITE-seq Significance (`results_v4/`, `Fig. S1`, `Table S-II`)**:
+   - **Prop. 1 Exact Gram Check (`prop_1_gram_exactness_v4.csv`)**: Across `96` bipartite graphs ($n\in[500,4000], m\in[64,384]$), `FP64` max eigenvalue error is `2.86e-15` (`\|\sin\Theta\|_F <= 4.14e-13`, cut identity err `<= 9.77e-15`).
+   - **Props. 2–3 ISS & Davis–Kahan Hierarchy (`prop_bound_tightness_v4.csv`)**: Across `175` trajectories ($\Delta\lambda_c^*=0.707$), `Smooth PI` matches Prop. 2's exponential law to `0.0017` MAE ($\sigma\ge 1$), and `175/175` runs satisfy non-vacuous spectral ISS & Weyl–Davis–Kahan bounds (at $\sigma=4.0$, `Smooth PI` $\|\sin\Theta(F^*,F)\|_F=0.0282 \le B_{\mathrm{DK,proj}}=0.0629 \le B_{\mathrm{DK},2}=1.030 \le B_{\mathrm{Prop3}}=2.060$).
+   - **CITE-seq Paired Wilcoxon Ledger (`sc_statistical_rigor_v4.csv`)**: On `BMMC-10k` bidirectional faults ($n=12$), `CL-VSSC-Anchor` suppresses corrupted weights below `Attention-MOAE`, `Seurat-WNN`, `DZ-PI`, and `w/o FB` (`12/12` wins, BH-FDR `q = 2.44e-4`), leads worst-case modality ARI (`0.167 +- 0.010`, `6/6` wins, `p = 0.0156`), and wins `8/8` pooled `10k+200k` ADT fault runs (`p = q = 3.91e-3`).
+
 ---
 
 ## Local Build & Verification
 
-Run inside this folder using the shared `.venv` site-packages with Python 3.12 (or any activated env with the project dependencies):
+Run inside this folder using the shared `.venv` site-packages with Python 3.12 (note: `build_submission_bundle.py` configures Homebrew `DYLD_LIBRARY_PATH` and compiles `main.tex`, `supplementary.tex`, all 5 `submission/*.tex` files, root PDFs, and `IEEE_LaTeX_Source_Submission.zip` with zero warnings):
 
 ```sh
 PYTHONPATH=/Users/kral/Documents/Research/MAVS-Reliability-2026-11-05/.venv/lib/python3.12/site-packages /opt/homebrew/bin/python3.12 -B src/make_assets.py
-cd manuscript && tectonic --keep-logs main.tex && cp main.pdf ../CL-VSSC_ClosedLoop_Control_IEEE.pdf && cd ..
+PYTHONPATH=/Users/kral/Documents/Research/MAVS-Reliability-2026-11-05/.venv/lib/python3.12/site-packages /opt/homebrew/bin/python3.12 -B src/build_submission_bundle.py
 PYTHONPATH=/Users/kral/Documents/Research/MAVS-Reliability-2026-11-05/.venv/lib/python3.12/site-packages /opt/homebrew/bin/python3.12 -B tests/smoke_test.py
 PYTHONPATH=/Users/kral/Documents/Research/MAVS-Reliability-2026-11-05/.venv/lib/python3.12/site-packages /opt/homebrew/bin/python3.12 -B src/verify_paper.py
 ```

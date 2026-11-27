@@ -1,15 +1,20 @@
+\RequirePackage[T1]{fontenc}
 \documentclass[journal]{IEEEtran}
 
 \usepackage{cite}
 \usepackage{amsmath,amssymb,amsfonts,amsthm}
+\usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{placeins}
 \usepackage{url}
 \usepackage[hidelinks]{hyperref}
 
-\emergencystretch=1.2em
+\emergencystretch=0.35em
+\Urlmuskip=0mu plus 1.5mu\relax
+\setlength{\parskip}{0pt plus 1.5pt}
 \renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\thefigure}{S\arabic{figure}}
 \renewcommand{\thetable}{S-\Roman{table}}
 \renewcommand{\theequation}{S\arabic{equation}}
 \newtheorem{proposition}{Proposition}
@@ -28,18 +33,18 @@
 
 \maketitle
 
-\noindent This Supplementary Material provides full symbol definitions and asymptotic complexity comparisons (Section~\ref{sec:s1}), expanded step-by-step proofs for Propositions~1--3 together with the bounded-input bounded-output (BIBO) anti-windup proof (Section~\ref{sec:s2}), per-cohort 10-TCGA performance and complete paired Wilcoxon Benjamini--Hochberg FDR statistics across 1,560 fault stress runs (Section~\ref{sec:s3}), and bidirectional CITE-seq \texttt{scRNA}/\texttt{Protein-ADT} fault isolation alongside $N=200{,}000$ static and step-fault self-healing measurements (Section~\ref{sec:s4}).
+\noindent This Supplementary Material provides full symbol definitions and asymptotic complexity comparisons (Section~\ref{sec:s1}), expanded step-by-step proofs for Propositions~1--3 together with the bounded-input bounded-output (BIBO) anti-windup proof and empirical tightness diagnostics (Section~\ref{sec:s2}), per-cohort 10-TCGA performance and complete paired Wilcoxon Benjamini--Hochberg FDR statistics across 1,560 fault stress runs (Section~\ref{sec:s3}), and bidirectional CITE-seq scRNA / Protein-ADT fault isolation alongside $200{,}000$-cell static and step-fault self-healing measurements (Section~\ref{sec:s4}).
 
 \section{Notation, Default Hyperparameters, and Complexity Analysis}\label{sec:s1}
 
-All closed-loop experiments in the main paper use one fixed set of global hyperparameters without per-cohort tuning: shared Stiefel subspace rank $r = 24$, modality-specific nuisance rank $r_v = 6$, Stiefel affinity-propagation weight $\lambda_Z = 2.0$, soft nuisance denoising factor $\beta_u = 0.35$, state EMA rates $\eta_Z = \eta_S = 0.35$, affinity refresh EMA $\rho_a = 0.25$ (every 5 iterations), sensor weights $\gamma_{\mathrm{rec}} = 0.30$ and $\gamma_{\mathrm{cons}} = 0.08$, leaky integrator decay $\beta_I = 0.40$, integral-to-proportional ratio $\kappa_I = 0.35$, mirror-descent rate $\eta_w = 0.30$, entropy temperature $\tau = 0.20$ ($K_p = \eta_w/\tau = 1.5$), Smooth PI zero dead zone $\delta_{\mathrm{dz}} = 0.0$ (vs.\ $\delta_{\mathrm{dz}} = 0.14$ in DZ-PI), and dual eigengap parameters $\eta_\mu = 0.05$, $\mu_{\max} = 0.12$, $\epsilon_{\mathrm{spec}} = 0.02$. In dense TCGA runs, $T = 45$ with warmup release $t_{\mathrm{warm}} = 15$; in large-scale \texttt{CL-VSSC-Anchor} runs, $T = 30$, $t_{\mathrm{warm}} = 10$, $m = 384$, $k_a = 20$, and double-centered local gain $\alpha_{\mathrm{loc}} = 0.25$. Table~\ref{tab:p2_stab1} contrasts symbols and asymptotic complexity against dense, deep, and anchor baselines.
+All closed-loop experiments in the main paper use one fixed set of global hyperparameters without per-cohort tuning: shared Stiefel subspace rank $r = 24$, modality-specific nuisance rank $r_v = 6$, Stiefel affinity-propagation weight $\lambda_Z = 2.0$, soft nuisance denoising factor $\beta_u = 0.35$, state EMA rates $\eta_Z = \eta_S = 0.35$, affinity refresh EMA $\rho_a = 0.25$ (every 5 iterations), sensor weights $\gamma_{\mathrm{rec}} = 0.30$ and $\gamma_{\mathrm{cons}} = 0.08$, Null-SNR normalization floor $c_{\mathrm{norm},v} = \max(0.15, c_v^{\mathrm{null}})$, leaky integrator decay $\beta_I = 0.40$, integral-to-proportional ratio $\kappa_I = 0.35$, mirror-descent rate $\eta_w = 0.30$, entropy temperature $\tau = 0.20$ ($K_p = \eta_w/\tau = 1.5$), Smooth PI zero dead zone $\delta_{\mathrm{dz}} = 0.0$ (vs.\ $\delta_{\mathrm{dz}} = 0.14$ in DZ-PI), and dual eigengap parameters $\eta_\mu = 0.05$, $\mu_{\max} = 0.12$, $\epsilon_{\mathrm{spec}} = 0.02$. In dense TCGA runs, $T = 45$ with warmup release $t_{\mathrm{warm}} = 15$; in large-scale CL-VSSC-Anchor runs, $T = 30$, $t_{\mathrm{warm}} = 10$, $m = 384$, $k_a = 20$, and double-centered local gain $\alpha_{\mathrm{loc}} = 0.25$. Table~\ref{tab:p2_stab1} contrasts symbols and asymptotic complexity against dense, deep, and anchor baselines.
 
 \input{tables/p2_stab1_notation_complexity.tex}
 
-\section{Expanded Mathematical Proofs}\label{sec:s2}
+\section{Expanded Mathematical Proofs and Tightness Audits}\label{sec:s2}
 
 \subsection{Proof of Proposition~1 (Linear-Time Exact Anchor Gram Equivalence)}
-Let $B \in \mathbb{R}_{\ge 0}^{n \times m}$ have positive row sums $D_r = \operatorname{diag}(B\mathbf{1}_m) \succ 0$ and column sums $D_c = \operatorname{diag}(B^\top \mathbf{1}_n) \succ 0$, and define $\tilde{B} = D_r^{-1/2} B D_c^{-1/2}$. Notice first that for any vector $x \in \mathbb{R}^n$ with $\|x\|_2 = 1$, letting $y = \tilde{B}^\top x$, Cauchy--Schwarz yields
+Suppose a bipartite affinity matrix $B \in \mathbb{R}_{\ge 0}^{n \times m}$ has positive row sums $D_r = \operatorname{diag}(B\mathbf{1}_m) \succ 0$ and positive column sums $D_c = \operatorname{diag}(B^\top \mathbf{1}_n) \succ 0$, and define $\tilde{B} = D_r^{-1/2} B D_c^{-1/2}$. In row-stochastic CL-VSSC-Anchor graphs ($B\mathbf{1}_m = \mathbf{1}_n$), $D_r = I_n$ and $\tilde{B} = B D_c^{-1/2}$ obeys $\tilde{B}(D_c^{1/2}\mathbf{1}_m) =$ $\mathbf{1}_n$ and $\tilde{B}^\top \mathbf{1}_n =$ $D_c^{1/2}\mathbf{1}_m$, giving trivial top singular value $\sigma_1 = 1$ ($\lambda_1(L_{\mathrm{bip}}) = 0$). More generally, for any unit vector $x \in \mathbb{R}^n$ with $\|x\|_2 = 1$, Cauchy--Schwarz gives
 \begin{equation}
 \begin{aligned}
 \|\tilde{B}^\top x\|_2^2 &= \sum_{j=1}^m \frac{1}{D_{c,jj}}\left(\sum_{i=1}^n \frac{B_{ij}}{\sqrt{D_{r,ii}}} x_i\right)^2 \\
@@ -51,10 +56,10 @@ so the singular values of $\tilde{B}$ obey $0 \le \sigma_j \le 1$, matching $\la
 \begin{equation}
 \tilde{B}^\top \tilde{B} = U_{\mathcal{A}} \Sigma^2 U_{\mathcal{A}}^\top, \qquad W_{\mathrm{bip}} = \tilde{B}\tilde{B}^\top = F \Sigma^2 F^\top.
 \end{equation}
-Hence the $c$ largest eigenpairs $(\sigma_j^2, u_{\mathcal{A},j})_{j=1}^c$ of the $m \times m$ Gram matrix $\tilde{B}^\top \tilde{B}$ give $F = \tilde{B} U_{\mathcal{A},:,1:c} \Sigma_{1:c}^{-1}$, satisfying $L_{\mathrm{bip}} f_j = (I_n - \tilde{B}\tilde{B}^\top) f_j = (1 - \sigma_j^2) f_j$ identically without forming any $n \times n$ matrix. Constructing $\tilde{B}^\top \tilde{B}$ takes $\mathcal{O}(nm^2)$ flops, its dense eigendecomposition takes $\mathcal{O}(m^3)$, and recovering $F$ takes $\mathcal{O}(nmc)$. Moreover, because $F^\top F = I_c$, evaluating any per-view consensus cut traces cleanly via $\operatorname{Tr}(F^\top (I_n - \tilde{B}^{(v)} \tilde{B}^{(v)\top}) F) = c - \|\tilde{B}^{(v)\top} F\|_F^2$ in $\mathcal{O}(nmc)$ time. $\square$
+Hence the $c$ largest eigenpairs $(\sigma_j^2, u_{\mathcal{A},j})_{j=1}^c$ of the $m \times m$ Gram matrix $\tilde{B}^\top \tilde{B}$ give $F = \tilde{B} U_{\mathcal{A},:,1:c} \Sigma_{1:c}^{-1}$, satisfying $L_{\mathrm{bip}} f_j = (I_n - \tilde{B}\tilde{B}^\top) f_j = (1 - \sigma_j^2) f_j$ identically without forming any $n \times n$ matrix. Constructing $\tilde{B}^\top \tilde{B}$ takes $\mathcal{O}(nm^2)$ flops, its dense eigendecomposition takes $\mathcal{O}(m^3)$, and recovering $F$ takes $\mathcal{O}(nmc)$. Because $F^\top F = I_c$, evaluating any per-view consensus cut simplifies to $\operatorname{Tr}(F^\top (I_n - \tilde{B}^{(v)} \tilde{B}^{(v)\top}) F) = c - \|\tilde{B}^{(v)\top} F\|_F^2$ in $\mathcal{O}(nmc)$ time. $\square$
 
 \subsection{Proof of Proposition~2 and Anti-Windup BIBO Bound}
-We first establish the anti-windup bounded-input bounded-output (BIBO) property of the leaky fault integrator $I_v(t+1) = (1 - \beta_I) I_v(t) + \beta_I d_v(t)$ with $I_v(0) = 0$ and $\beta_I \in (0, 1]$. Unrolling the scalar recursion yields the convex combination
+We first establish the anti-windup bounded-input bounded-output (BIBO) property of the leaky fault integrator $I_v(t+1) = (1 - \beta_I) I_v(t) + \beta_I d_v(t)$ initialized at $I_v(0) = 0$ with $\beta_I \in (0, 1]$. Unrolling this scalar recursion produces the convex combination
 \begin{equation}
 I_v(t) = \sum_{s=0}^{t-1} \beta_I (1 - \beta_I)^{t-1-s} d_v(s),
 \end{equation}
@@ -82,30 +87,53 @@ Multiplying through by $\eta_w / \tau$ and isolating $\log w_v$ gives
 \begin{equation}
 \log w_v = (1-\eta_w)\log w_v(t) - \frac{\eta_w}{\tau} u_v(t+1) + \text{const},
 \end{equation}
-and because adding a view-independent mean $\frac{1}{V}\sum_j u_j(t+1)$ cancels identically after simplex normalization, replacing $u_v$ by the zero-centered signal $\bar{u}_v$ gives the closed-form update (5) in the main text with $w(t) \in \mathrm{int}(\Delta^V)$ whenever $w(0) = \frac{1}{V}\mathbf{1}$. At stationary equilibrium, $I_v^* = d_v^*$ so $u_v^* = (1+\kappa_I)d_v^*$; equating the log-ratio of clean view $g$ and faulty view $b$ cancels $\log Z_{\mathrm{norm}}$ and yields $\log(w_b^*/w_g^*) = -\frac{1+\kappa_I}{\tau}(d_b^* - d_g^*)$. Substituting $d_v^* = e_v^*$ for Smooth PI ($\delta_{\mathrm{dz}} = 0$) and $d_v^* = \max(0, e_v^* - \min_u e_u^* - \delta_{\mathrm{dz}})$ for DZ-PI establishes exact exponential attenuation for $\delta_{\mathrm{dz}} = 0$ and dead-zone stalling whenever $e_b^* - e_g^* \le \delta_{\mathrm{dz}}$. $\square$
+and because adding a view-independent mean $\frac{1}{V}\sum_j u_j(t+1)$ cancels identically after simplex normalization, replacing $u_v$ by the zero-centered signal $\bar{u}_v$ establishes the closed-form update (5) in the main text with $w(t) \in \mathrm{int}(\Delta^V)$ whenever $w(0) = \frac{1}{V}\mathbf{1}$. At stationary equilibrium, $I_v^* = d_v^*$ and $u_v^* = (1+\kappa_I)d_v^*$; equating the log-ratio of clean view $g$ and faulty view $b$ cancels $\log Z_{\mathrm{norm}}$ and gives $\eta_w\log(w_b^*/w_g^*) = -\frac{\eta_w(1+\kappa_I)}{\tau}(d_b^* - d_g^*)$. Dividing by $\eta_w > 0$, substituting $d_v^* = e_v^*$ for Smooth PI ($\delta_{\mathrm{dz}} = 0$) and $d_v^* = \max(0, e_v^* - \min_u e_u^* - \delta_{\mathrm{dz}})$ relative to $g \in \arg\min_u e_u^*$ for DZ-PI establishes exact exponential attenuation for $\delta_{\mathrm{dz}} = 0$ and dead-zone stalling whenever $e_b^* - e_g^* \le \delta_{\mathrm{dz}}$. $\square$
 
 \subsection{Proof of Proposition~3 (Local ISS and Davis--Kahan Subspace Bound)}
-Assume trajectories remain inside the decoupled basin where coupling gains $(\gamma_{\mathrm{cons}}, \lambda_Z)$ preserve strictly positive fault excess $\Delta e_b(t) > 0$ for all corrupted channels $b \in \mathcal{B}$ while keeping clean-channel discrepancies negligible relative to $\Delta_L$. Write the post-normalization target Laplacian deviation from the oracle clean Laplacian $L^* = L(S^*)$ as $E_{\mathrm{tgt}}(t) = L(\hat{S}_{\mathrm{tgt}}(t)) - L^*$, decomposed into residual clean-weighted mismatch bounded by $\sum_{b \in \mathcal{B}} w_b^* \Delta_L$ plus dual pruning perturbation capped by $\bar{\delta}_\mu$. Because symmetric normalization and EMA blending update $S(t+1) = (1-\eta_S) S(t) + \eta_S \hat{S}_{\mathrm{tgt}}(t)$, evaluating the Laplacian deviation along the convex combination satisfies the linear contraction
+Assume trajectories remain inside the decoupled basin where coupling gains $(\gamma_{\mathrm{cons}}, \lambda_Z)$ preserve strictly positive fault excess $\Delta e_b(t) > 0$ for all corrupted channels $b \in \mathcal{B}$ while keeping clean-channel discrepancies negligible relative to $\Delta_L$ and maintaining uniformly positive minimum node degrees $d_{\min}(S(t)) \ge d_0 > 0$ (ensuring local Lipschitz continuity of $S \mapsto L(S)$). Write the post-normalization target Laplacian deviation from the oracle clean Laplacian $L^* = L(S^*)$ in spectral norm as $E_{\mathrm{tgt}}(t) = L(\hat{S}_{\mathrm{tgt}}(t)) - L^*$, decomposed into residual clean-weighted mismatch bounded by $\sum_{b \in \mathcal{B}} w_b^* \Delta_L$ plus dual pruning perturbation capped by $\bar{\delta}_\mu$. Because symmetric normalization and EMA blending update $S(t+1) = (1-\eta_S) S(t) + \eta_S \hat{S}_{\mathrm{tgt}}(t)$, evaluating the spectral-norm deviation along the convex combination satisfies the linear contraction
 \begin{equation}
 \begin{aligned}
-\|L(S(t+1)) - L^*\|_F &\le (1-\eta_S)\|L(S(t)) - L^*\|_F \\
+\|L(S(t+1)) - L^*\|_2 &\le (1-\eta_S)\|L(S(t)) - L^*\|_2 \\
 &\quad + \eta_S \left(\sum_{b\in\mathcal{B}} w_b^* \Delta_L + \bar{\delta}_\mu\right),
 \end{aligned}
 \end{equation}
-up to higher-order degree linearization remainder absorbed inside the basin discrepancy ceiling $\Delta_L$. Unrolling this discrete-time affine contraction yields
+up to higher-order degree linearization remainder absorbed inside the basin discrepancy ceiling $\Delta_L \le 2$. Unrolling this discrete-time affine contraction gives
 \begin{equation}
 \begin{aligned}
-\|L(S(t)) - L^*\|_F &\le (1-\eta_S)^t \|L(S(0)) - L^*\|_F + \Delta_\infty, \\
+\|L(S(t)) - L^*\|_2 &\le (1-\eta_S)^t \|L(S(0)) - L^*\|_2 + \Delta_\infty, \\
 \Delta_\infty &\le \sum_{b\in\mathcal{B}} w_b^* \Delta_L + \bar{\delta}_\mu,
 \end{aligned}
 \end{equation}
-which matches Sontag's discrete-time local Input-to-State Stability (ISS) definition with decay factor $1 - \eta_S \in (0, 1)$ and ultimate gain ball $\Delta_\infty$. Finally, whenever $\Delta_\infty < \Delta\lambda_c^* = \lambda_{c+1}(L^*) - \lambda_c(L^*)$, Weyl's inequality guarantees $\lambda_{c+1}(L_\infty) - \lambda_c(L^*) \ge \Delta\lambda_c^* - \Delta_\infty$, so applying the symmetric Davis--Kahan $\sin\Theta$ bound together with Proposition~2's steady-state ceiling $w_b^* \le \exp(-\frac{1+\kappa_I}{\tau}\Delta e_b)$ directly yields (7) in the main text. $\square$
+which matches Sontag's discrete-time local Input-to-State Stability (ISS) definition with decay factor $1 - \eta_S \in (0, 1)$ and ultimate gain ball $\Delta_\infty$. Finally, whenever $\Delta_2 = \|L_\infty - L^*\|_2 \le \Delta_\infty < \Delta\lambda_c^* = \lambda_{c+1}(L^*) - \lambda_c(L^*)$, Weyl's inequality guarantees $\lambda_{c+1}(L_\infty) - \lambda_c(L^*) \ge \Delta\lambda_c^* - \Delta_2$, so applying Davis and Kahan's symmetric $\sin\Theta$ theorem gives the tight bound chain
+\begin{equation}
+\begin{aligned}
+\|\sin\Theta(F^*, F_\infty)\|_F &\le \frac{\|(L_\infty - L^*)F^*\|_F}{\Delta\lambda_c^* - \Delta_2} \le \frac{\sqrt{c}\,\Delta_2}{\Delta\lambda_c^* - \Delta_2} \\
+&\le \frac{2\sqrt{c}}{\Delta\lambda_c^* - \Delta_\infty} \Biggl(\Delta_L \sum_{b\in\mathcal{B}} e^{-\frac{1+\kappa_I}{\tau}\Delta e_b} \\
+&\qquad\qquad\qquad + \bar{\delta}_\mu\Biggr),
+\end{aligned}
+\end{equation}
+establishing (7) in the main text. $\square$
 
+\subsection{Empirical Verification of Propositions~1--3 and Multi-Scale CITE-seq Rigor}\label{sec:s2d}
+Fig.~\ref{fig:p2_sfig1} and Table~\ref{tab:p2_stab5} summarize programmatic numerical audits across three complementary suites. First, evaluating $96$ bipartite graphs ($n \in \{500, 1{,}000, 2{,}000, 4{,}000\}$, $m \in \{64, 128, 256, 384\}$, $c=6$, $3$ seeds each) against dense $n\times n$ two-hop Laplacian eigendecompositions confirms Proposition~1 to machine precision: maximum eigenvalue error is $2.86\times 10^{-15}$ in \texttt{FP64} ($5.96\times 10^{-7}$ in \texttt{FP32}), maximum chordal error $\|\sin\Theta\|_F$ is $4.14\times 10^{-13}$ ($2.19\times 10^{-4}$ in \texttt{FP32}), and the cut identity discrepancy is at most $9.77\times 10^{-15}$ ($5.60\times 10^{-6}$ in \texttt{FP32}).
+
+Second, sweeping $7$ sensor-fault severities ($\sigma \in [0, 4]$, $0\%\text{--}60\%$ dropout) across $5$ seeds and $5$ controllers on a $3$-view shared Stiefel benchmark ($n=240, c=4, \Delta\lambda_c^* = 0.707$, $175$ runs total) confirms Proposition~2's equilibrium exponential law to $0.0017$ mean absolute log-ratio error for Smooth PI ($\sigma \ge 1.0$) while reproducing DZ-PI stalling whenever $\Delta e \le 0.14$. All $175/175$ trajectories satisfy Proposition~3's non-vacuous ISS and Weyl--Davis--Kahan bound hierarchy: at $\sigma=4.0$, Smooth PI and Null-SNR PI hold $\|\sin\Theta(F^*,F)\|_F = 0.0282 \le B_{\mathrm{DK,proj}} = 0.0627\text{--}0.0629 \le B_{\mathrm{DK},2} = 1.030$, whereas open-loop \texttt{w/o Feedback} suffers $6.4\times$ larger rotation ($0.1803$) and $16.8\times$ looser projected error ($B_{\mathrm{DK,proj}} = 1.052$).
+
+Third, Part~B of Table~\ref{tab:p2_stab5} collects the complete paired one-sided Wilcoxon and Benjamini--Hochberg FDR statistics for CITE-seq integration: across $n=12$ bidirectional \texttt{BMMC-\allowbreak 10k} fault evaluations (\texttt{scRNA} and \texttt{Protein-\allowbreak ADT}, $\sigma \in \{1.5, 3.0\}$), CL-VSSC-\allowbreak Anchor, Null-SNR, and Local+Null outperform \texttt{Attention-\allowbreak MOAE}, \texttt{Seurat-\allowbreak WNN}, \texttt{DZ-PI}, and \texttt{w/o FB} in $12/12$ runs ($p = q = 2.44\times 10^{-4}$); under worst-case modality ARI ($\min_{v\in\{\mathrm{RNA},\mathrm{ADT}\}} \mathrm{ARI}_v$, $n=6$), CL-VSSC-\allowbreak Anchor ranks first ($0.167 \pm 0.010$) with $6/6$ wins ($p = 0.0156$, BH-FDR $q = 0.0352$ vs.\ \texttt{Attention-\allowbreak MOAE}, \texttt{Subtype-\allowbreak GAN}, \texttt{DZ-PI}, and \texttt{w/o FB}); and pooling all $n=8$ multi-scale ADT fault runs (\texttt{BMMC-\allowbreak 10k} plus $N=200{,}000$ Static and Step-Fault) confirms $8/8$ superiority for Smooth, Null-SNR, and Local PI over \texttt{DZ-PI} and \texttt{w/o FB} ($p = q = 3.91\times 10^{-3}$).
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.92\textwidth]{figures/p2_sfig1_iss_dk_tightness.pdf}
+    \caption{Empirical verification of Propositions~1--3. (a) Machine-precision equivalence of Proposition~1 across $n \in [500, 4{,}000]$ and $m \in [64, 384]$ in \texttt{FP64} and \texttt{FP32}. (b) Proposition~2 log-ratio alignment ($\mathrm{MAE}=0.0017$ for Smooth PI) and DZ-PI dead-zone stall ($\Delta e \le 0.14$). (c) Proposition~3 non-vacuous ISS spectral containment and Davis--Kahan tightness hierarchy across $\sigma \in [0.25, 4.0]$ ($5$ seeds, $\pm 1$ SE).}
+    \label{fig:p2_sfig1}
+\end{figure*}
+
+\input{tables/p2_stab5_tightness_sc_stats.tex}
 \FloatBarrier
 
 \section{Per-Cohort 10-TCGA Clean Performance and Complete Wilcoxon/BH-FDR Ledger}\label{sec:s3}
 
-Table~\ref{tab:p2_stab2} reports cohort metadata, sample/event counts, and per-cohort 5,000-permutation log-rank $-\log_{10}p_{\mathrm{perm}}$ across all 10 TCGA cancer types ($N = 3{,}113$, $1{,}235$ events). Table~\ref{tab:p2_stab3} reports the full paired Wilcoxon signed-rank $p$-values, Benjamini--Hochberg FDR $q$-values, mean ARI differences, and win/loss counts comparing \texttt{CL-VSSC (Null-SNR PI)} against all 9 competing methods across every multi-modality stress slice in the 1,560-run TCGA benchmark.
+Table~\ref{tab:p2_stab2} summarizes clinical cohorts, sample counts, event counts, and $5{,}000$-permutation log-rank $-\log_{10}p_{\mathrm{perm}}$ scores across all 10 TCGA cancer types ($N = 3{,}113$, $1{,}235$ events). Table~\ref{tab:p2_stab3} lists complete paired Wilcoxon signed-rank $p$-values, Benjamini--Hochberg FDR $q$-values, mean ARI differences, and win/loss counts comparing CL-VSSC (Null-SNR PI) against all 9 competing methods across every multi-modality stress slice in the 1,560-run TCGA benchmark.
 
 \input{tables/p2_stab2_tcga_cohorts.tex}
 \input{tables/p2_stab3_wilcoxon_ledger.tex}
@@ -114,7 +142,7 @@ Table~\ref{tab:p2_stab2} reports cohort metadata, sample/event counts, and per-c
 
 \section{Multi-Site CITE-seq Dispersion and Bidirectional scRNA/ADT Fault Isolation}\label{sec:s4}
 
-Table~\ref{tab:p2_stab4} presents clean multi-site CITE-seq clustering scores ($\mathrm{mean} \pm \mathrm{SD}$ across 3 seeds) on \texttt{BMMC-Site1} ($32{,}004$), \texttt{BMMC-Site2} ($25{,}161$), \texttt{BMMC-10k}, and \texttt{BMMC-30k}, alongside bidirectional \texttt{BMMC-10k} fault testing under independent \texttt{scRNA} and \texttt{Protein-ADT} corruption ($\sigma \in \{1.5, 3.0\}$). Under $\sigma = 3.0$ \texttt{scRNA} corruption, \texttt{CL-VSSC-Anchor} ($w_{\mathrm{RNA}} = 0.069$) and \texttt{Null-SNR} ($0.060$) selectively reject RNA while preserving $\mathrm{ARI} = 0.208\text{--}0.213$; conversely, \texttt{Attention-MOAE} places static high weight on \texttt{ADT} ($w_{\mathrm{ADT}} = 0.891$ under \texttt{scRNA} faults; $w_{\mathrm{ADT}} = 0.866$ under \texttt{ADT} faults), which favors it when RNA degrades yet causes severe collapse ($\mathrm{ARI} = 0.051$) when ADT degrades.
+Table~\ref{tab:p2_stab4} presents clean multi-site CITE-seq clustering scores ($\mathrm{mean} \pm \mathrm{SD}$ across 3 seeds) on \texttt{BMMC-\allowbreak Site1} ($32{,}004$), \texttt{BMMC-\allowbreak Site2} ($25{,}161$), \texttt{BMMC-\allowbreak 10k}, and \texttt{BMMC-\allowbreak 30k}, alongside bidirectional \texttt{BMMC-\allowbreak 10k} fault testing under independent \texttt{scRNA} and \texttt{Protein-\allowbreak ADT} corruption ($\sigma \in \{1.5, 3.0\}$). Under $\sigma = 3.0$ \texttt{scRNA} corruption, CL-VSSC-Anchor ($w_{\mathrm{RNA}} = 0.069$) and Null-SNR ($0.060$) selectively reject RNA while preserving $\mathrm{ARI} = 0.208\text{--}0.213$; conversely, \texttt{Attention-\allowbreak MOAE} places static high weight on \texttt{ADT} ($w_{\mathrm{ADT}} = 0.891$ under \texttt{scRNA} faults; $w_{\mathrm{ADT}} = 0.866$ under \texttt{ADT} faults), which favors it when RNA degrades yet causes severe collapse ($\mathrm{ARI} = 0.051$) when ADT degrades.
 
 \input{tables/p2_stab4_cite_bidirectional.tex}
 

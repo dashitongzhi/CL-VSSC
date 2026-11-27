@@ -1,0 +1,43 @@
+\begin{table*}[t]
+\centering
+\caption{Empirical Tightness of Propositions~1--3 ($n=240$, $c=4$, 5 Seeds) and Multi-Scale CITE-seq Paired Wilcoxon Tests}
+\label{tab:p2_stab5}
+\scriptsize
+\renewcommand{\arraystretch}{1.13}
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{llcccccc}
+\toprule
+\multicolumn{8}{c}{\textbf{Part A: Prop.~3 Spectral ISS Margin \& Weyl--Davis--Kahan Hierarchy ($\Delta\lambda_c^* = 0.707$, 175/175 Non-Vacuous)}} \\
+\midrule
+Fault Level & Controller & $w_{\mathrm{corr}}$ & $\Delta_2 {=} \|L{-}L^*\|_2$ & $\|\sin\Theta\|_F$ & $B_{\mathrm{DK,proj}}$ & $B_{\mathrm{DK},2}$ & Eq.~(7) $B_{\mathrm{Prop3}}$ \\
+\midrule
+$\sigma{=}0.5$ (7.5\% drop) & Smooth PI & 0.2220 & 0.1581 & 0.0181 & 0.0341 & 0.5758 & 1.1515 \\
+ & Null-SNR PI & 0.2220 & 0.1582 & 0.0181 & 0.0341 & 0.5765 & 1.1530 \\
+ & DZ-PI & 0.3333 & 0.1259 & 0.0200 & 0.0358 & 0.4338 & 0.8675 \\
+ & w/o Feedback & 0.3333 & 0.1259 & 0.0200 & 0.0358 & 0.4338 & 0.8675 \\
+\midrule
+$\sigma{=}2.0$ (30\% drop) & Smooth PI & 0.0151 & 0.2361 & 0.0293 & 0.0681 & 1.0034 & 2.0069 \\
+ & Null-SNR PI & 0.0029 & 0.2365 & 0.0282 & 0.0624 & 1.0054 & 2.0108 \\
+ & DZ-PI & 0.0381 & 0.2345 & 0.0307 & 0.0765 & 0.9929 & 1.9857 \\
+ & w/o Feedback & 0.3333 & 0.2306 & 0.1397 & 0.4732 & 0.9682 & 1.9365 \\
+\midrule
+$\sigma{=}4.0$ (60\% drop) & Smooth PI & 0.0016 & 0.2402 & 0.0282 & 0.0629 & 1.0299 & 2.0598 \\
+ & Null-SNR PI & 0.0001 & 0.2402 & 0.0282 & 0.0627 & 1.0301 & 2.0603 \\
+ & DZ-PI & 0.0042 & 0.2406 & 0.0285 & 0.0649 & 1.0325 & 2.0650 \\
+ & w/o Feedback & 0.3333 & 0.2848 & 0.1803 & 1.0519 & 1.3516 & 2.7032 \\
+\midrule
+\multicolumn{8}{c}{\textbf{Part B: Multi-Scale CITE-seq Paired One-Sided Wilcoxon Signed-Rank Tests (10k Bidir.\ \& 10k+200k)}} \\
+\midrule
+Slice & Metric & Reference & Comparator & $W/N$ & Ref / Comp & $\Delta$ Mean & Wilcoxon $p$ / $q$ \\
+\midrule
+10k Bidir. & $w_{\mathrm{corr}}$ drop & CL-VSSC-Anchor & Attention-MOAE & 12/12 & 0.205 / 0.492 & $+0.286$ & $2.4{\times}10^{-4}$ \\
+10k Bidir. & $w_{\mathrm{corr}}$ drop & CL-VSSC-Anchor & Seurat-WNN & 12/12 & 0.205 / 0.415 & $+0.210$ & $2.4{\times}10^{-4}$ \\
+10k Bidir. & $w_{\mathrm{corr}}$ drop & Anchor (Null-SNR) & Attention-MOAE & 12/12 & 0.190 / 0.492 & $+0.302$ & $2.4{\times}10^{-4}$ \\
+10k Worst & $\min_v \mathrm{ARI}_v$ & CL-VSSC-Anchor & Attention-MOAE & 6/6 & 0.167 / 0.100 & $+0.066$ & 0.016 / 0.035 \\
+10k Worst & $\min_v \mathrm{ARI}_v$ & CL-VSSC-Anchor & Anchor (DZ-PI) & 6/6 & 0.167 / 0.136 & $+0.030$ & 0.016 / 0.035 \\
+10k+200k & ARI retention & Smooth PI & DZ-PI & 8/8 & 0.168 / 0.134 & $+0.033$ & 0.004 \\
+10k+200k & ARI retention & Null-SNR PI & w/o FB & 8/8 & 0.169 / 0.135 & $+0.034$ & 0.004 \\
+10k+200k & $w_{\mathrm{ADT}}$ drop & Null-SNR PI & DZ-PI & 8/8 & 0.302 / 0.500 & $+0.198$ & 0.004 \\
+\bottomrule
+\end{tabular}
+\end{table*}

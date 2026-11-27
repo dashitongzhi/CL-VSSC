@@ -2,7 +2,7 @@
 
 > **现状总览**：除个人实名信息外，技术审稿、多期刊直接上传件、Graphical Abstract、Supplementary Material 与开源仓已**100% 完备**。  
 > - **公开代码仓**：[`https://github.com/dashitongzhi/CL-VSSC`](https://github.com/dashitongzhi/CL-VSSC)  
-> - **9 页 `IEEEtran` 主稿 & 补充材料 PDF**：[`CL-VSSC_ClosedLoop_Control_IEEE.pdf`](CL-VSSC_ClosedLoop_Control_IEEE.pdf) & [`CL-VSSC_Supplementary_IEEE.pdf`](CL-VSSC_Supplementary_IEEE.pdf)  
+> - **9 页 `IEEEtran` 主稿 & 6 页补充材料 PDF（零警告排版）**：[`CL-VSSC_ClosedLoop_Control_IEEE.pdf`](CL-VSSC_ClosedLoop_Control_IEEE.pdf) & [`CL-VSSC_Supplementary_IEEE.pdf`](CL-VSSC_Supplementary_IEEE.pdf)（含 Sections S1–S4、Fig. S1 与 Tables S-I–S-V）  
 > - **可视化摘要（Graphical Abstract）**：[`submission/Graphical_Abstract.pdf`](submission/Graphical_Abstract.pdf) / [`PNG (300 DPI)`](submission/Graphical_Abstract.png)  
 > - **多顶刊排版好的 PDF Cover Letter & 附件**：[`Cover_Letter_IEEE_TCYB.pdf`](submission/Cover_Letter_IEEE_TCYB.pdf) / [`Cover_Letter_IEEE_TNNLS.pdf`](submission/Cover_Letter_IEEE_TNNLS.pdf) / [`Cover_Letter_Information_Fusion.pdf`](submission/Cover_Letter_Information_Fusion.pdf) / [`Highlights_Elsevier.pdf`](submission/Highlights_Elsevier.pdf) / [`Declaration_of_Interest_Elsevier.pdf`](submission/Declaration_of_Interest_Elsevier.pdf)  
 > - **一键填署名自动化脚本**：[`submission/author_profile.template.json`](submission/author_profile.template.json) + [`src/apply_author_info.py`](src/apply_author_info.py)
@@ -55,3 +55,5 @@
    - *口径*：这是物理**可观性极限（Observability Ceiling）**而非控制器失灵——控制器已成功把坏掉的甲基化权重压到 `0.003`（36/36 全胜，$q=1.46\times 10^{-11}$），但 GBM/KIRC 的真实分子分型主要由甲基化唯一决定，其余视图本身不含足够区分度（而在次级视图 mRNA/miRNA 故障上，Null-SNR PI 以 `0.796` ARI 全胜 9/9 基线，$q\le 6.19\times 10^{-4}$）。
 4. **Q：为什么 `GSE194122-Expanded`（`150k–300k`）采用了扩展抽样？**  
    - *口径*：已如实标注 `90,261` 为实测真实全量细胞，超出 `90.3k` 的部分在正文和 `Fig. 6(c)` 用虚线明确标为 `Expanded 150k–300k`（仅用于验证硬件 $\mathcal{O}(N^{0.996})$ 显存线性扩展与 $N=200\text{k}$ 中途阶跃故障自愈收敛速度，不把扩增样本当作生物学准确度结论）。
+5. **Q：Propositions 1–3 的理论上界在有限样本下是否流于空泛（vacuous），单细胞多模态容错增益是否具备严格配对统计显著性？**  
+   - *口径*：已在补充材料 Section S2-D（Fig. S1 & Table S-II）补齐可复现数值紧致性审计与完整 Wilcoxon/BH-FDR 检验：`96` 组 bipartite 图审计确认 `FP64` 下 Prop. 1 最大特征值误差仅 `2.86×10^-15`；`175` 组多扰动轨迹全部满足非空洞 ISS 与 Weyl–Davis–Kahan 层级上界（`Smooth PI` 稳态对数权重比拟合 `MAE=0.0017`，`σ=4.0` 下 $\|\sin\Theta\|_F=0.0282 \le B_{\mathrm{DK,proj}}=0.0629 \le B_{\mathrm{DK},2}=1.030 \le B_{\mathrm{Prop3}}=2.060$）；单细胞方面，`BMMC-10k` 双向 RNA/ADT 故障全 `12` 组配对测试 `12/12` 显著压低故障权重（BH-FDR `q=2.44×10^-4`），且池化 `10k+200k` 全部 `8` 组 ADT 故障测试取得 `8/8` ARI/权重全胜（`p=3.91×10^-3`）。

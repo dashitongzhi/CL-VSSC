@@ -65,6 +65,7 @@ def main() -> None:
         "p2_fig4_singlecell_scale.pdf",
         "p2_fig5_sensitivity.pdf",
         "p2_fig6_stability_phase_200k.pdf",
+        "p2_sfig1_iss_dk_tightness.pdf",
     ]
     for fn in req_figs:
         p = MS_DIR / "figures" / fn
@@ -77,6 +78,10 @@ def main() -> None:
         "fault_self_healing_200k_v4.csv",
         "fault_self_healing_200k_traj_v4.json",
         "v4_env.json",
+        "prop_1_gram_exactness_v4.csv",
+        "prop_bound_tightness_v4.csv",
+        "prop_bound_summary_v4.json",
+        "sc_statistical_rigor_v4.csv",
     ]
     for fn in req_v4:
         p = RES4_DIR / fn
@@ -90,6 +95,7 @@ def main() -> None:
         "p2_stab2_tcga_cohorts.tex",
         "p2_stab3_wilcoxon_ledger.tex",
         "p2_stab4_cite_bidirectional.tex",
+        "p2_stab5_tightness_sc_stats.tex",
     ]
     for fn in req_tabs:
         p = MS_DIR / "tables" / fn
@@ -143,11 +149,27 @@ def main() -> None:
             "Reference `",
             "Citation `",
             "Overfull \\hbox",
-            "Underfull \\hbox (badness 10000)",
+            "Underfull \\hbox",
+            "Underfull \\vbox",
+            "LaTeX Font Warning",
+            "Package microtype Warning",
             "! Emergency stop",
             "! LaTeX Error",
         ]:
             assert bad not in log_text, f"Found {bad!r} in manuscript/{log_name}"
+
+    for sub_log in sorted((ROOT / "submission").glob("*.log")):
+        slog = sub_log.read_text(errors="ignore")
+        for bad in [
+            "Undefined control sequence",
+            "Overfull \\hbox",
+            "Underfull \\hbox",
+            "Underfull \\vbox",
+            "LaTeX Font Warning",
+            "! Emergency stop",
+            "! LaTeX Error",
+        ]:
+            assert bad not in slog, f"Found {bad!r} in {sub_log}"
 
     summary = pd.read_csv(RES2_DIR / "cohort_summary_v2.csv")
     bench = pd.read_csv(RES2_DIR / "tcga_benchmark_v2.csv")
@@ -314,6 +336,30 @@ def main() -> None:
     for tok in expected_tokens:
         assert tok in tex, f"Verified metric token {tok!r} missing from manuscript/main.tex"
 
+    p_sum = json.loads((RES4_DIR / "prop_bound_summary_v4.json").read_text())
+    assert p_sum["prop1"]["n_configs"] == 96, p_sum["prop1"]
+    assert p_sum["prop1"]["fp64_max_eig_err"] < 1e-13, p_sum["prop1"]
+    assert p_sum["prop2_prop3"]["all_bounds_satisfied"] is True, p_sum["prop2_prop3"]
+    assert p_sum["prop2_prop3"]["all_non_vacuous_count"] == 175, p_sum["prop2_prop3"]
+    assert abs(p_sum["prop2_prop3"]["smooth_pi_prop2_mae_sig_ge_1"] - 0.0017) < 5e-4, p_sum["prop2_prop3"]
+    assert p_sum["sc_statistical_rigor"]["bidirectional_10k_w_supp_max_q"] < 2.5e-4, p_sum["sc_statistical_rigor"]
+    sc_stat = pd.read_csv(RES4_DIR / "sc_statistical_rigor_v4.csv")
+    assert len(sc_stat) == 33, f"Expected 33 CITE-seq stat rows, got {len(sc_stat)}"
+
+    supp_tex = (MS_DIR / "supplementary.tex").read_text()
+    assert "\\max(0.15," in tex and "\\max(0.15," in supp_tex, "Null-SNR floor must be max(0.15, ...)"
+    assert "\\max(0.05," not in tex and "\\max(0.05," not in supp_tex, "Stale max(0.05, ...) floor present"
+    for stok in [
+        "2.86\\times 10^{-15}",
+        "0.0017",
+        "175/175",
+        "2.44\\times 10^{-4}",
+        "3.91\\times 10^{-3}",
+        "p2_sfig1_iss_dk_tightness.pdf",
+        "p2_stab5_tightness_sc_stats.tex",
+    ]:
+        assert stok in supp_tex, f"Verified rigor token {stok!r} missing from manuscript/supplementary.tex"
+
     repo_url = "https://github.com/dashitongzhi/CL-VSSC"
     for fp in [MS_DIR / "main.tex", ROOT / "README.md", ROOT / "submission" / "COVER_LETTER_IEEE.md"]:
         assert repo_url in fp.read_text(), f"Missing GitHub repo URL {repo_url} in {fp}"
@@ -389,7 +435,7 @@ def main() -> None:
 
     print(
         f"PAPER2_VERIFICATION_PASSED | PDF SHA-256={h1[:16]}... | "
-        "9 v2 + 11 v3 + 6 v4 files, 6 figs, 3 tabs, notebook AST, clean log, docs, standalone guard & zero-MAVS check, and CSV claims verified."
+        "9 v2 + 11 v3 + 10 v4 files, 7 figs, 8 tabs, notebook AST, zero-warning logs, docs, standalone guard & zero-MAVS check, and CSV claims verified."
     )
 
 
