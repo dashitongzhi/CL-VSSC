@@ -82,6 +82,8 @@ def main() -> None:
         "prop_bound_tightness_v4.csv",
         "prop_bound_summary_v4.json",
         "sc_statistical_rigor_v4.csv",
+        "gpu_200k_multiseed_tightness_v5.csv",
+        "v5_l4_env.json",
     ]
     for fn in req_v4:
         p = RES4_DIR / fn
@@ -153,6 +155,8 @@ def main() -> None:
             "Underfull \\vbox",
             "LaTeX Font Warning",
             "Package microtype Warning",
+            "Package hyperref Warning",
+            "bookmark level for unknown",
             "! Emergency stop",
             "! LaTeX Error",
         ]:
@@ -166,6 +170,7 @@ def main() -> None:
             "Underfull \\hbox",
             "Underfull \\vbox",
             "LaTeX Font Warning",
+            "Package hyperref Warning",
             "! Emergency stop",
             "! LaTeX Error",
         ]:
@@ -344,17 +349,27 @@ def main() -> None:
     assert abs(p_sum["prop2_prop3"]["smooth_pi_prop2_mae_sig_ge_1"] - 0.0017) < 5e-4, p_sum["prop2_prop3"]
     assert p_sum["sc_statistical_rigor"]["bidirectional_10k_w_supp_max_q"] < 2.5e-4, p_sum["sc_statistical_rigor"]
     sc_stat = pd.read_csv(RES4_DIR / "sc_statistical_rigor_v4.csv")
-    assert len(sc_stat) == 33, f"Expected 33 CITE-seq stat rows, got {len(sc_stat)}"
+    assert len(sc_stat) == 57, f"Expected 57 CITE-seq stat rows, got {len(sc_stat)}"
+
+    v5_env = json.loads((RES4_DIR / "v5_l4_env.json").read_text())
+    v5_df = pd.read_csv(RES4_DIR / "gpu_200k_multiseed_tightness_v5.csv")
+    assert v5_env["gpu_name"] == "NVIDIA L4", v5_env["gpu_name"]
+    assert "2.14.1+cu130" in v5_env["torch_version"], v5_env["torch_version"]
+    assert v5_env["n_seeds"] == 10 and v5_env["n_cells"] == 200000 and len(v5_df) == 60
+    assert v5_env["dk_lin_satisfied_total"] == 50 and v5_env["dk_lin_total_runs"] == 50
+    assert max(float(r["wilcoxon_p"]) for r in v5_env["standalone_wilcoxon_stats"]) <= 2e-3
 
     supp_tex = (MS_DIR / "supplementary.tex").read_text()
     assert "\\max(0.15," in tex and "\\max(0.15," in supp_tex, "Null-SNR floor must be max(0.15, ...)"
     assert "\\max(0.05," not in tex and "\\max(0.05," not in supp_tex, "Stale max(0.05, ...) floor present"
+    assert "9.77" in tex and "9.77\\times 10^{-4}" in supp_tex, "Missing standalone 10-seed L4 Wilcoxon p-value"
     for stok in [
         "2.86\\times 10^{-15}",
         "0.0017",
         "175/175",
         "2.44\\times 10^{-4}",
         "3.91\\times 10^{-3}",
+        "9.77\\times 10^{-4}",
         "p2_sfig1_iss_dk_tightness.pdf",
         "p2_stab5_tightness_sc_stats.tex",
     ]:
@@ -435,7 +450,7 @@ def main() -> None:
 
     print(
         f"PAPER2_VERIFICATION_PASSED | PDF SHA-256={h1[:16]}... | "
-        "9 v2 + 11 v3 + 10 v4 files, 7 figs, 8 tabs, notebook AST, zero-warning logs, docs, standalone guard & zero-MAVS check, and CSV claims verified."
+        "9 v2 + 11 v3 + 12 v4 files, 7 figs, 8 tabs, notebook AST, zero-warning logs, docs, standalone guard & zero-MAVS check, and CSV claims verified."
     )
 
 

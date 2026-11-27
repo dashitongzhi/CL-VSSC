@@ -26,7 +26,7 @@ $\sigma{=}4.0$ (60\% drop) & Smooth PI & 0.0016 & 0.2402 & 0.0282 & 0.0629 & 1.0
  & DZ-PI & 0.0042 & 0.2406 & 0.0285 & 0.0649 & 1.0325 & 2.0650 \\
  & w/o Feedback & 0.3333 & 0.2848 & 0.1803 & 1.0519 & 1.3516 & 2.7032 \\
 \midrule
-\multicolumn{8}{c}{\textbf{Part B: Multi-Scale CITE-seq Paired One-Sided Wilcoxon Signed-Rank Tests (10k Bidir.\ \& 10k+200k)}} \\
+\multicolumn{8}{c}{\textbf{Part B: Multi-Scale \& Standalone 200k (10-Seed L4) CITE-seq Paired One-Sided Wilcoxon Tests}} \\
 \midrule
 Slice & Metric & Reference & Comparator & $W/N$ & Ref / Comp & $\Delta$ Mean & Wilcoxon $p$ / $q$ \\
 \midrule
@@ -35,9 +35,10 @@ Slice & Metric & Reference & Comparator & $W/N$ & Ref / Comp & $\Delta$ Mean & W
 10k Bidir. & $w_{\mathrm{corr}}$ drop & Anchor (Null-SNR) & Attention-MOAE & 12/12 & 0.190 / 0.492 & $+0.302$ & $2.4{\times}10^{-4}$ \\
 10k Worst & $\min_v \mathrm{ARI}_v$ & CL-VSSC-Anchor & Attention-MOAE & 6/6 & 0.167 / 0.100 & $+0.066$ & 0.016 / 0.035 \\
 10k Worst & $\min_v \mathrm{ARI}_v$ & CL-VSSC-Anchor & Anchor (DZ-PI) & 6/6 & 0.167 / 0.136 & $+0.030$ & 0.016 / 0.035 \\
-10k+200k & ARI retention & Smooth PI & DZ-PI & 8/8 & 0.168 / 0.134 & $+0.033$ & 0.004 \\
 10k+200k & ARI retention & Null-SNR PI & w/o FB & 8/8 & 0.169 / 0.135 & $+0.034$ & 0.004 \\
-10k+200k & $w_{\mathrm{ADT}}$ drop & Null-SNR PI & DZ-PI & 8/8 & 0.302 / 0.500 & $+0.198$ & 0.004 \\
+200k L4 & ARI gain & Smooth PI & DZ-PI & 10/10 & 0.188 / 0.138 & $+0.050$ & $9.8{\times}10^{-4}$ \\
+200k L4 & $w_{\mathrm{ADT}}$ drop & Null-SNR PI & w/o FB & 10/10 & 0.255 / 0.500 & $+0.245$ & $9.8{\times}10^{-4}$ \\
+200k L4 & $\|\sin\Theta_{45}\|_F$ drop & Local PI & DZ-PI & 10/10 & 5.853 / 6.041 & $+0.188$ & $9.8{\times}10^{-4}$ \\
 \bottomrule
 \end{tabular}
 \end{table*}
