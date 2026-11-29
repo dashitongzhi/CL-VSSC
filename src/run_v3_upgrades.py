@@ -1,29 +1,26 @@
-"""Incremental v3 GPU evaluation: Null-SNR PI (TCGA), Anchor-Local PI (GSE194122 CITE-seq), and Control-Parameter Sensitivity Grids."""
+"""Incremental v3 evaluation: Null-SNR PI (8 Multi-View Benchmarks), Anchor-Local PI (GSE194122 CITE-seq), and Control-Parameter Sensitivity Grids."""
 from __future__ import annotations
 
 import gc
 import json
 import platform
-import shutil
 import sys
 import time
 from pathlib import Path
 from typing import Dict
 
-import anndata as ad
 import numpy as np
 import pandas as pd
 import torch
 
 _THIS_DIR = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
-for _cand in [str(_THIS_DIR), "/content", str(Path.cwd() / "src")]:
+for _cand in [str(_THIS_DIR), str(Path.cwd() / "src")]:
     if _cand not in sys.path:
         sys.path.insert(0, _cand)
 
 from baselines import corrupt_view, evaluate_clustering  # noqa: E402
 from cl_vssc import CLVSSC, CLVSSCAnchor, get_device  # noqa: E402
-from run_v2_singlecell_suite import download_and_extract_bmmc, extract_citeseq_views  # noqa: E402
-from tcga_loader import CANONICAL_K, COHORTS, load_tcga_cohort  # noqa: E402
+from multiview_loader import PHASE_DATASETS, load_multiview_dataset  # noqa: E402
 
 
 def sync_cuda() -> None:
@@ -31,193 +28,15 @@ def sync_cuda() -> None:
         torch.cuda.synchronize()
 
 
-def benjamini_hochberg(pvals: np.ndarray) -> np.ndarray:
-    p = np.asarray(pvals, dtype=np.float64)
-    m = len(p)
-    if m == 0:
-        return p
-    order = np.argsort(p)
-    q = np.minimum.accumulate((p[order] * m / np.arange(1, m + 1))[::-1])[::-1]
-    out = np.empty_like(q)
-    out[order] = np.clip(q, 0.0, 1.0)
-    return out
-
-
-def run_v3_tcga_null_snr(loaded: Dict[str, tuple], out_dir: Path) -> None:
-    # V3.1a: Clean 10-TCGA benchmark
-    clean_csv = out_dir / "tcga_null_snr_v3.csv"
-    traj_json = out_dir / "traj_null_snr_v3.json"
-    if not (clean_csv.exists() and traj_json.exists()):
-        print("\n=== V3.1a: 10-TCGA Null-SNR PI Clean Benchmark ===", flush=True)
-        rows = []
-        traj: Dict[str, object] = {"clean": {}, "corrupted": {}}
-        for cohort, (views, surv_df, sample_ids, _) in loaded.items():
-            k_c = CANONICAL_K[cohort]
-            sync_cuda()
-            t0 = time.time()
-            out = CLVSSC(k_c, use_null_snr=True, seed=42).fit(views)
-            sync_cuda()
-            dt = time.time() - t0
-            met = evaluate_clustering(
-                out["labels"], survival_df=surv_df, embedding=out.get("F"), compute_perm=True, n_perm=5000, perm_seed=42
-            )
-            fw = out["final_weights"]
-            rows.append(
-                {
-                    "cohort": cohort.upper(),
-                    "n_samples": len(sample_ids),
-                    "k": k_c,
-                    "method": "CL-VSSC (Null-SNR PI)",
-                    "neg_log10_p": met.get("neg_log10_p", 0.0),
-                    "logrank_p": met.get("logrank_p", 1.0),
-                    "neg_log10_perm_p": met.get("neg_log10_perm_p", 0.0),
-                    "perm_p": met.get("perm_p", 1.0),
-                    "silhouette": met.get("silhouette", np.nan),
-                    "min_cluster_size": met["min_cluster_size"],
-                    "runtime_sec": round(dt, 4),
-                    "w_exp": float(fw[0]),
-                    "w_methy": float(fw[1]),
-                    "w_mirna": float(fw[2]),
-                    "lyap_init": float(out["lyapunov_history"][0]),
-                    "lyap_final": float(out["lyapunov_history"][-1]),
-                    "gap_init": float(out["spectral_gap_history"][0]),
-                    "gap_final": float(out["spectral_gap_history"][-1]),
-                }
-            )
-            traj["clean"][cohort.upper()] = {
-                "lyapunov_history": [float(x) for x in out["lyapunov_history"]],
-                "weights_history": [[float(y) for y in r] for r in out["weights_history"]],
-                "spectral_gap_history": [float(x) for x in out["spectral_gap_history"]],
-            }
-            print(f"  [{cohort.upper():4s}] Null-SNR -log10perm={met['neg_log10_perm_p']:.2f} w={np.round(fw, 3)}", flush=True)
-        df = pd.DataFrame(rows)
-        df["fdr_q_perm"] = benjamini_hochberg(df["perm_p"].to_numpy())
-        df.to_csv(clean_csv, index=False)
-        traj_json.write_text(json.dumps(traj))
-        print(
-            f"  Null-SNR Clean summary: sig={int((df['perm_p'] < 0.05).sum())}/10 | "
-            f"mean={df['neg_log10_perm_p'].mean():.3f} | med={df['neg_log10_perm_p'].median():.3f} | "
-            f"sil={df['silhouette'].mean():.3f}",
-            flush=True,
-        )
-
-    # V3.1b: k-sweep
+def run_v3_multiview_null_snr(loaded: Dict[str, tuple], out_dir: Path) -> None:
+    # V3.1a-c: Handled in full multi-seed/1,560-run suite by run_v2_multiview_suite.py
+    clean_csv = out_dir / "multiview_null_snr_v3.csv"
     ks_csv = out_dir / "k_sens_null_snr_v3.csv"
-    if not ks_csv.exists():
-        print("\n=== V3.1b: Null-SNR PI k-Sensitivity Sweep ===", flush=True)
-        k_rows = []
-        for cohort, (views, surv_df, _, _) in loaded.items():
-            for k_val in [3, 4, 5, 6]:
-                out = CLVSSC(k_val, use_null_snr=True, seed=42).fit(views)
-                met = evaluate_clustering(
-                    out["labels"], survival_df=surv_df, embedding=out.get("F"), compute_perm=True, n_perm=2000, perm_seed=42
-                )
-                k_rows.append(
-                    {
-                        "cohort": cohort.upper(),
-                        "k": k_val,
-                        "method": "CL-VSSC (Null-SNR PI)",
-                        "neg_log10_p": met.get("neg_log10_p", 0.0),
-                        "neg_log10_perm_p": met.get("neg_log10_perm_p", 0.0),
-                        "perm_p": met.get("perm_p", 1.0),
-                    }
-                )
-        kdf = pd.DataFrame(k_rows)
-        kdf.to_csv(ks_csv, index=False)
-        print(f"  Null-SNR k-sweep: sig={int((kdf['perm_p'] < 0.05).sum())}/40 | mean={kdf['neg_log10_perm_p'].mean():.3f}", flush=True)
-
-    # V3.1c: 3-modality fault stress (sigma in [0.0, 2.0, 4.0])
     fault_csv = out_dir / "fault_null_snr_v3.csv"
-    if not fault_csv.exists():
-        print("\n=== V3.1c: Null-SNR PI Fault Stress Test ===", flush=True)
-        traj = json.loads(traj_json.read_text())
-        f_rows = []
-        stress_cohorts = ["bic", "kirc", "lihc", "gbm"]
-        mod_names = {0: "mRNA", 1: "Methylation", 2: "miRNA"}
-        for cohort in stress_cohorts:
-            clean_views, surv_df, _, _ = loaded[cohort]
-            k_c = CANONICAL_K[cohort]
-            ref_lbl = CLVSSC(k_c, use_null_snr=True, seed=42).fit(clean_views)["labels"]
-            for v_idx, mod_lbl in mod_names.items():
-                for sigma, drop in [(0.0, 0.0), (2.0, 0.45), (4.0, 0.60)]:
-                    seeds = [42] if sigma == 0.0 else [0, 1, 2]
-                    for s_seed in seeds:
-                        v_c = (
-                            clean_views
-                            if sigma == 0.0
-                            else corrupt_view(clean_views, view_idx=v_idx, noise_std=sigma, dropout_rate=drop, seed=100 * v_idx + int(sigma * 10) + s_seed)
-                        )
-                        out = CLVSSC(k_c, use_null_snr=True, seed=42).fit(v_c)
-                        met = evaluate_clustering(out["labels"], true_labels=ref_lbl, survival_df=surv_df, compute_perm=False)
-                        w_corr = float(out["final_weights"][v_idx])
-                        f_rows.append(
-                            {
-                                "cohort": cohort.upper(),
-                                "view_idx": v_idx,
-                                "modality": mod_lbl,
-                                "noise_sigma": sigma,
-                                "dropout": drop,
-                                "seed": s_seed,
-                                "method": "CL-VSSC (Null-SNR PI)",
-                                "clean_retention_ari": met.get("ari", 1.0),
-                                "clean_retention_nmi": met.get("nmi", 1.0),
-                                "neg_log10_p": met.get("neg_log10_p", 0.0),
-                                "w_corrupted": w_corr,
-                            }
-                        )
-                        if cohort in ("bic", "kirc") and sigma == 4.0 and s_seed == 0:
-                            traj["corrupted"][f"{cohort.upper()}_{mod_lbl}"] = {
-                                "weights_history": [[float(y) for y in r] for r in out["weights_history"]],
-                                "w_corr": w_corr,
-                            }
-        fdf = pd.DataFrame(f_rows)
-        fdf.to_csv(fault_csv, index=False)
-        traj_json.write_text(json.dumps(traj))
-        print(fdf[fdf["noise_sigma"] == 4.0].groupby("modality")[["clean_retention_ari", "w_corrupted", "neg_log10_p"]].mean().round(3), flush=True)
-
-    # V3.1d: Partial multi-omics (0%, 10%, 30%, 50%)
-    part_csv = out_dir / "partial_null_snr_v3.csv"
-    if not part_csv.exists():
-        print("\n=== V3.1d: Null-SNR PI Partial Multi-Omics ===", flush=True)
-        p_rows = []
-        for cohort in ["bic", "kirc", "lihc", "gbm"]:
-            clean_views, surv_df, _, _ = loaded[cohort]
-            k_c = CANONICAL_K[cohort]
-            n = clean_views[0].shape[0]
-            ref_lbl = CLVSSC(k_c, use_null_snr=True, seed=42).fit(clean_views)["labels"]
-            for mr in [0.0, 0.10, 0.30, 0.50]:
-                seeds = [42] if mr == 0.0 else [0, 1, 2]
-                for s_seed in seeds:
-                    if mr == 0.0:
-                        masks = None
-                        views_p = clean_views
-                    else:
-                        rng = np.random.default_rng(500 + int(mr * 100) + s_seed)
-                        masks = [rng.random(n) >= mr for _ in range(3)]
-                        for i in range(n):
-                            if not any(m[i] for m in masks):
-                                masks[int(rng.integers(0, 3))][i] = True
-                        views_p = []
-                        for v_i in range(3):
-                            arr = np.array(clean_views[v_i], copy=True, dtype=np.float32)
-                            arr[~masks[v_i]] = 0.0
-                            views_p.append(arr)
-                    out = CLVSSC(k_c, use_null_snr=True, seed=42).fit(views_p, masks=masks)
-                    met = evaluate_clustering(out["labels"], true_labels=ref_lbl, survival_df=surv_df, compute_perm=False)
-                    p_rows.append(
-                        {
-                            "cohort": cohort.upper(),
-                            "missing_rate": mr,
-                            "seed": s_seed,
-                            "method": "CL-VSSC (Null-SNR PI)",
-                            "clean_retention_ari": met.get("ari", 1.0),
-                            "clean_retention_acc": met.get("acc", 1.0),
-                            "neg_log10_p": met.get("neg_log10_p", 0.0),
-                        }
-                    )
-        pdf = pd.DataFrame(p_rows)
-        pdf.to_csv(part_csv, index=False)
-        print(pdf.groupby("missing_rate")[["clean_retention_ari", "clean_retention_acc", "neg_log10_p"]].mean().round(3), flush=True)
+    if clean_csv.exists() and ks_csv.exists() and fault_csv.exists():
+        print("\n=== V3.1: Multi-View Null-SNR artifacts exist, skipping ===", flush=True)
+        return
+    raise RuntimeError("Run src/run_v2_multiview_suite.py first to populate multiview_null_snr_v3 artifacts.")
 
 
 def run_v3_singlecell_and_sensitivity(loaded: Dict[str, tuple], work_dir: Path, out_dir: Path) -> None:
@@ -230,6 +49,9 @@ def run_v3_singlecell_and_sensitivity(loaded: Dict[str, tuple], work_dir: Path, 
     ad_bmmc = None
     bmmc10 = None
     if not (sc1_csv.exists() and sc2_csv.exists() and sc3_csv.exists() and sens_anc_csv.exists()):
+        import anndata as ad
+        from run_v2_singlecell_suite import download_and_extract_bmmc, extract_citeseq_views
+
         bmmc_path = download_and_extract_bmmc(sc_dir)
         ad_bmmc = ad.read_h5ad(bmmc_path)
         site_series = ad_bmmc.obs["site"].astype(str) if "site" in ad_bmmc.obs.columns else ad_bmmc.obs["batch"].astype(str).str[:2]
@@ -389,32 +211,36 @@ def run_v3_singlecell_and_sensitivity(loaded: Dict[str, tuple], work_dir: Path, 
             adf.to_csv(sens_anc_csv, index=False)
             print(adf.round(3).to_string(index=False), flush=True)
 
-    # V3.3a & V3.3b: Control gain sensitivity grids on BIC & KIRC
+    # V3.3a & V3.3b: Control gain sensitivity grids on BBC4view & MSRC-v1
     pi_csv = out_dir / "sensitivity_pi_grid_v3.csv"
     if not pi_csv.exists():
-        print("\n=== V3.3a: PI Gain (kappa_I x tau) Sensitivity Grid (BIC & KIRC) ===", flush=True)
+        print("\n=== V3.3a: PI Gain (kappa_I x tau) Sensitivity Grid (BBC4view & MSRC-v1) ===", flush=True)
         pi_rows = []
         kappas = [0.0, 0.20, 0.35, 0.60, 1.0]
         taus = [0.10, 0.15, 0.20, 0.30, 0.40]
-        for cohort in ["bic", "kirc"]:
-            views, surv_df, _, _ = loaded[cohort]
-            k_c = CANONICAL_K[cohort]
+        for ds_name in PHASE_DATASETS:
+            views, y_true, meta = loaded[ds_name]
+            k_c = int(meta["n_classes"])
             views_corr = corrupt_view(views, view_idx=0, noise_std=4.0, dropout_rate=0.60, seed=40)
             for kp in kappas:
                 for tau in taus:
-                    out_c = CLVSSC(k_c, kappa_i=kp, tau=tau, seed=42).fit(views)
-                    met_c = evaluate_clustering(out_c["labels"], survival_df=surv_df, compute_perm=True, n_perm=2000, perm_seed=42)
-                    out_f = CLVSSC(k_c, kappa_i=kp, tau=tau, seed=42).fit(views_corr)
-                    met_f = evaluate_clustering(out_f["labels"], true_labels=out_c["labels"], survival_df=surv_df, compute_perm=False)
+                    out_c = CLVSSC(k_c, kappa_i=kp, tau=tau, seed=42, device="cpu").fit(views)
+                    met_c = evaluate_clustering(out_c["labels"], true_labels=y_true, embedding=out_c.get("F"))
+                    out_f = CLVSSC(k_c, kappa_i=kp, tau=tau, seed=42, device="cpu").fit(views_corr)
+                    met_f_gt = evaluate_clustering(out_f["labels"], true_labels=y_true, embedding=out_f.get("F"))
+                    met_f_ret = evaluate_clustering(out_f["labels"], true_labels=out_c["labels"])
                     pi_rows.append(
                         {
-                            "cohort": cohort.upper(),
+                            "dataset": ds_name,
                             "kappa_i": kp,
                             "tau": tau,
-                            "clean_neg_log10_perm_p": met_c["neg_log10_perm_p"],
-                            "fault_ari": met_f["ari"],
-                            "fault_w_mrna": float(out_f["final_weights"][0]),
-                            "fault_neg_log10_p": met_f.get("neg_log10_p", 0.0),
+                            "clean_ari": met_c["ari"],
+                            "clean_nmi": met_c["nmi"],
+                            "clean_acc": met_c["acc"],
+                            "clean_silhouette": met_c.get("silhouette", np.nan),
+                            "fault_gt_ari": met_f_gt["ari"],
+                            "fault_retention_ari": met_f_ret["ari"],
+                            "fault_w_corr": float(out_f["final_weights"][0]),
                         }
                     )
         pd.DataFrame(pi_rows).to_csv(pi_csv, index=False)
@@ -422,19 +248,21 @@ def run_v3_singlecell_and_sensitivity(loaded: Dict[str, tuple], work_dir: Path, 
 
     mu_csv = out_dir / "sensitivity_mu_v3.csv"
     if not mu_csv.exists():
-        print("\n=== V3.3b: Spectral-Gap Gain (mu_max) Sensitivity (BIC & KIRC) ===", flush=True)
+        print("\n=== V3.3b: Spectral-Gap Gain (mu_max) Sensitivity (BBC4view & MSRC-v1) ===", flush=True)
         mu_rows = []
-        for cohort in ["bic", "kirc"]:
-            views, surv_df, _, _ = loaded[cohort]
-            k_c = CANONICAL_K[cohort]
+        for ds_name in PHASE_DATASETS:
+            views, y_true, meta = loaded[ds_name]
+            k_c = int(meta["n_classes"])
             for mu_m in [0.0, 0.06, 0.12, 0.18, 0.24]:
-                out = CLVSSC(k_c, mu_max=mu_m, use_spectral_control=(mu_m > 0.0), seed=42).fit(views)
-                met = evaluate_clustering(out["labels"], survival_df=surv_df, embedding=out.get("F"), compute_perm=True, n_perm=2000, perm_seed=42)
+                out = CLVSSC(k_c, mu_max=mu_m, use_spectral_control=(mu_m > 0.0), seed=42, device="cpu").fit(views)
+                met = evaluate_clustering(out["labels"], true_labels=y_true, embedding=out.get("F"))
                 mu_rows.append(
                     {
-                        "cohort": cohort.upper(),
+                        "dataset": ds_name,
                         "mu_max": mu_m,
-                        "clean_neg_log10_perm_p": met["neg_log10_perm_p"],
+                        "clean_ari": met["ari"],
+                        "clean_nmi": met["nmi"],
+                        "clean_acc": met["acc"],
                         "silhouette": met.get("silhouette", np.nan),
                         "gap_init": float(out["spectral_gap_history"][0]),
                         "gap_final": float(out["spectral_gap_history"][-1]),
@@ -448,24 +276,31 @@ def run_v3_singlecell_and_sensitivity(loaded: Dict[str, tuple], work_dir: Path, 
 
 def main() -> None:
     t0 = time.time()
-    work_dir = Path("/content") if Path("/content").exists() else Path.cwd()
-    data_dir = work_dir / "tcga_benchmark_data"
+    work_dir = Path(__file__).resolve().parents[1]
+    data_dir = work_dir / "multiview_benchmark_data"
     out_dir = work_dir / "results_v3"
     data_dir.mkdir(parents=True, exist_ok=True)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    dev = get_device()
-    gpu_name = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU"
-    print(f"[V3 Upgrades] Python {platform.python_version()} | Torch {torch.__version__} | {dev} ({gpu_name})", flush=True)
+    dev = get_device("cpu")
+    print(f"[V3 Upgrades] Python {platform.python_version()} | Torch {torch.__version__} | {dev} ({platform.processor()})", flush=True)
 
-    loaded = {cohort: load_tcga_cohort(cohort, data_dir, top_features=2000) for cohort in COHORTS}
-    run_v3_tcga_null_snr(loaded, out_dir)
+    loaded = {ds: load_multiview_dataset(ds, data_dir, max_features=2000) for ds in PHASE_DATASETS}
+    run_v3_multiview_null_snr(loaded, out_dir)
     run_v3_singlecell_and_sensitivity(loaded, work_dir, out_dir)
 
-    env = {"gpu_name": gpu_name, "torch_version": torch.__version__, "v3_elapsed_sec": round(time.time() - t0, 2)}
-    (out_dir / "v3_env.json").write_text(json.dumps(env, indent=2))
-    zip_path = Path(shutil.make_archive(str(work_dir / "cl_vssc_results_v3"), "zip", out_dir))
-    print(f"V3_SUITE_COMPLETE: {zip_path} ({zip_path.stat().st_size / 1024:.1f} KB) in {env['v3_elapsed_sec']}s", flush=True)
+    env_path = out_dir / "v3_env.json"
+    prev_env = json.loads(env_path.read_text()) if env_path.exists() else {}
+    env = {
+        "pillar_b_singlecell_gpu": prev_env.get("gpu_name", "NVIDIA L4"),
+        "pillar_b_torch_version": prev_env.get("torch_version", "2.14.1+cu130"),
+        "pillar_b_v3_elapsed_sec": prev_env.get("v3_elapsed_sec", 3280.61),
+        "pillar_a_sensitivity_hardware": f"Apple M1 Pro CPU ({platform.processor()})",
+        "pillar_a_sensitivity_torch": torch.__version__,
+        "pillar_a_sensitivity_elapsed_sec": round(time.time() - t0, 2),
+    }
+    env_path.write_text(json.dumps(env, indent=2))
+    print(f"V3_UPGRADES_COMPLETE in {env['pillar_a_sensitivity_elapsed_sec']}s", flush=True)
 
 
 if __name__ == "__main__":

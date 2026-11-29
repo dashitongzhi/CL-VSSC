@@ -42,10 +42,8 @@ plt.rcParams.update(
     }
 )
 
-COHORTS = ["AML", "BIC", "COAD", "GBM", "KIRC", "LIHC", "LUSC", "OV", "SARC", "SKCM"]
-
 PALETTE: Dict[str, str] = {
-    "CL-VSSC (No-DZ PI)": "#0072B2",
+    "CL-VSSC (Smooth PI)": "#0072B2",
     "CL-VSSC (Null-SNR PI)": "#9E0142",
     "CL-VSSC (DZ-PI)": "#009E73",
     "CL-VSSC (P-only)": "#56B4E9",
@@ -69,7 +67,7 @@ PALETTE: Dict[str, str] = {
 }
 
 LINESTYLES: Dict[str, object] = {
-    "CL-VSSC (No-DZ PI)": "-",
+    "CL-VSSC (Smooth PI)": "-",
     "CL-VSSC (Null-SNR PI)": "-",
     "CL-VSSC (DZ-PI)": "--",
     "CL-VSSC (w/o Feedback)": "--",
@@ -92,7 +90,7 @@ LINESTYLES: Dict[str, object] = {
 }
 
 MARKERS: Dict[str, str] = {
-    "CL-VSSC (No-DZ PI)": "o",
+    "CL-VSSC (Smooth PI)": "o",
     "CL-VSSC (Null-SNR PI)": "*",
     "CL-VSSC (DZ-PI)": "P",
     "CL-VSSC (w/o Feedback)": "x",
@@ -115,7 +113,7 @@ MARKERS: Dict[str, str] = {
 }
 
 DISPLAY_P2: Dict[str, str] = {
-    "CL-VSSC (No-DZ PI)": "CL-VSSC",
+    "CL-VSSC (Smooth PI)": "CL-VSSC (Smooth)",
     "CL-VSSC (Null-SNR PI)": "CL-VSSC (Null-SNR)",
     "CL-VSSC (DZ-PI)": "CL-VSSC (DZ-PI)",
     "CL-VSSC (P-only)": "P-only",
@@ -232,7 +230,7 @@ def make_p2_fig1_control_loop() -> None:
         ax, 0.8, 24.4, 15.6, 16.5,
         "Multi-Sensor Inputs",
         r"Views $\{X^{(v)}\}_{v=1}^V$" + "\n"
-        + r"TCGA ($3{,}113$)" + "\n"
+        + r"8 Multi-View ($8{,}201$)" + "\n"
         + r"CITE-seq ($90{,}261$)",
         fc="#F4F6F8", ec="#555555", title_color="#222222",
     )
@@ -337,42 +335,46 @@ def make_p2_fig2_dynamics(traj: dict, traj3: dict) -> None:
     fig, axs = plt.subplots(2, 2, figsize=(11.0, 6.7))
 
     ax = axs[0, 0]
-    clean_d = traj["clean_nodz_full"]
-    cohort_styles = [
+    clean_d = traj["clean_smooth"]
+    ds_styles = [
         ("#1B4332", "-", "o", 1.8),
         ("#0072B2", "-", "s", 1.9),
-        ("#56B4E9", "--", "^", 1.4),
-        ("#009E73", "-.", "D", 1.7),
-        ("#2A9D8F", "-", "P", 1.9),
+        ("#56B4E9", "--", "^", 1.5),
+        ("#009E73", "-.", "D", 1.8),
         ("#9E0142", "--", "v", 1.8),
-        ("#CC79A7", ":", "<", 1.5),
-        ("#D55E00", "-", "X", 2.0),
-        ("#E69F00", "-.", "p", 1.5),
-        ("#5E4FA2", "--", "h", 1.5),
+        ("#CC79A7", ":", "<", 1.6),
+        ("#D55E00", "-", "X", 1.9),
+        ("#E69F00", "-.", "p", 1.6),
     ]
-    for (c, d), (col, ls, mk, lw) in zip(clean_d.items(), cohort_styles):
-        vh = np.array(d["lyapunov_history"])
-        delta_v = vh - vh[0]
+    for (ds_name, d), (col, ls, mk, lw) in zip(clean_d.items(), ds_styles):
+        vh = np.array(d["lyapunov_history"], dtype=float)
+        norm_v = vh / max(vh[0], 1e-12)
         ax.plot(
-            delta_v,
-            label="OV (+0.004 flat)" if c == "OV" else c,
+            norm_v,
+            label=ds_name,
             color=col, ls=ls, marker=mk, markevery=6, markersize=3.8, lw=lw, alpha=0.92,
         )
-    ax.axhline(0.0, color="#666666", lw=0.8, ls=":")
-    ax.text(44.2, 0.0082, "OV (+0.004 flat)", ha="right", va="bottom", fontsize=6.7, color="#D55E00", fontweight="bold")
-    ax.set_title(r"(a) Relative Surrogate Energy $\mathcal{V}(t)-\mathcal{V}(0)$ (10 Cohorts)")
+    ax.axhline(1.0, color="#666666", lw=0.8, ls=":")
+    ax.axvline(15, color="#444444", lw=0.9, ls="--")
+    ax.text(
+        15.6, 1.50, "Warmup ends ($t=15$)\n6/8 net, 8/8 post-warmup decay",
+        ha="left", va="top", fontsize=6.5, color="#333333",
+        bbox=dict(boxstyle="round,pad=0.18", facecolor="white", edgecolor="#CBD5E1", alpha=0.90, lw=0.6),
+    )
+    ax.set_title(rf"(a) Normalized Surrogate Energy $\mathcal{{V}}(t)/\mathcal{{V}}(0)$ ({len(clean_d)} Datasets)")
     ax.set_xlabel(r"Closed-loop iteration $t$")
-    ax.set_ylabel(r"$\mathcal{V}(t)-\mathcal{V}(0)$")
-    ax.set_ylim(-0.125, 0.032)
-    ax.legend(loc="lower left", ncol=3, fontsize=6.4, frameon=True, framealpha=0.93)
+    ax.set_ylabel(r"$\mathcal{V}(t)/\mathcal{V}(0)$")
+    ax.set_ylim(0.0, 1.72)
+    ax.legend(loc="upper right", ncol=2, fontsize=6.1, frameon=True, framealpha=0.94)
     ax.grid(alpha=0.20, ls=":")
 
     ax = axs[0, 1]
-    bic = clean_d["BIC"]
-    t_steps = np.arange(len(bic["spectral_gap_history"]))
-    gap = np.array(bic["spectral_gap_history"])
-    mu = np.array(bic["mu_history"])
-    l1 = ax.plot(t_steps, gap, color="#0072B2", lw=2.1, label=r"Spectral gap $\lambda_{c+1}-\lambda_c$ (BIC)")
+    um = clean_d["UCI-mfeat"]
+    t_steps = np.arange(len(um["spectral_gap_history"]))
+    gap = np.array(um["spectral_gap_history"], dtype=float)
+    mu = np.array(um["mu_history"], dtype=float)
+    gap_ratio = gap[-1] / max(gap[0], 1e-12)
+    l1 = ax.plot(t_steps, gap, color="#0072B2", lw=2.1, label=r"Spectral gap $\lambda_{c+1}-\lambda_c$ (UCI-mfeat)")
     ax.set_xlabel(r"Closed-loop iteration $t$")
     ax.set_ylabel(r"Normalized Laplacian gap $\Delta\lambda_c$", color="#0072B2")
     ax.tick_params(axis="y", labelcolor="#0072B2")
@@ -383,8 +385,8 @@ def make_p2_fig2_dynamics(traj: dict, traj3: dict) -> None:
         bbox=dict(boxstyle="round,pad=0.18", facecolor="white", edgecolor="none", alpha=0.88),
     )
     ax.annotate(
-        "6.70\u00d7 eigengap\n(0.0082 \u2192 0.0550)",
-        xy=(30, gap[30]), xytext=(27.5, 0.024),
+        f"{gap_ratio:.2f}\u00d7 eigengap\n({gap[0]:.4f} \u2192 {gap[-1]:.4f})",
+        xy=(30, gap[30]), xytext=(23.5, gap.max() * 0.42),
         arrowprops=dict(arrowstyle="->", color="#0072B2", lw=1.0),
         fontsize=6.9, color="#003B5C", fontweight="bold",
         bbox=dict(boxstyle="round,pad=0.20", facecolor="#F5F9FC", edgecolor="#B5D3E7", lw=0.7),
@@ -394,61 +396,61 @@ def make_p2_fig2_dynamics(traj: dict, traj3: dict) -> None:
     l2 = ax_r.plot(t_steps, mu, color="#009E73", lw=1.8, ls="-.", label=r"Dual integral gain $\mu(t)$")
     ax_r.set_ylabel(r"Dual gain $\mu(t)$", color="#009E73")
     ax_r.tick_params(axis="y", labelcolor="#009E73")
-    ax.set_title(r"(b) Spectral-Gap Tracking Controller on BIC ($n=623$)")
+    ax.set_title(r"(b) Spectral-Gap Tracking on UCI-mfeat ($n=2{,}000$, 6 views)")
     lines = l1 + l2
-    ax.legend(lines, [l.get_label() for l in lines], loc="center right", fontsize=6.8, frameon=True, framealpha=0.92)
+    ax.legend(lines, [l.get_label() for l in lines], loc="center right", fontsize=6.6, frameon=True, framealpha=0.92)
     ax.grid(alpha=0.20, ls=":")
 
     ax = axs[1, 0]
-    wh_pi = np.array(traj["corrupted_nodz"]["BIC_mRNA"]["weights_history"])
-    wh_null = np.array(traj3["corrupted"]["BIC_mRNA"]["weights_history"])
-    wh_dz = np.array(traj["corrupted_dz"]["BIC_mRNA"]["weights_history"])
-    wh_p = np.array(traj["corrupted_ponly_nodz"]["BIC_mRNA"]["weights_history"])
+    wh_pi = np.array(traj["corrupted_smooth"]["BBC4view_View 1"]["weights_history"], dtype=float)
+    wh_null = np.array(traj3["corrupted"]["BBC4view_View 1"]["weights_history"], dtype=float)
+    wh_dz = np.array(traj["corrupted_dz"]["BBC4view_View 1"]["weights_history"], dtype=float)
+    wh_p = np.array(traj["corrupted_ponly"]["BBC4view_View 1"]["weights_history"], dtype=float)
     t_w = np.arange(len(wh_pi))
-    ax.plot(t_w, wh_pi[:, 0], color="#D55E00", lw=2.1, label=f"Smooth PI: mRNA ({wh_pi[-1,0]:.3f})")
-    ax.plot(t_w, wh_null[:, 0], color="#9E0142", lw=2.1, ls="-", label=f"Null-SNR PI: mRNA ({wh_null[-1,0]:.3f})")
-    ax.plot(t_w, wh_pi[:, 1], color="#0072B2", lw=2.0, label=f"Smooth PI: Methy ({wh_pi[-1,1]:.3f})")
-    ax.plot(t_w, wh_dz[:, 0], color="#CC79A7", lw=1.7, ls="-.", label=f"DZ-PI: mRNA ({wh_dz[-1,0]:.3f})")
-    ax.plot(t_w, wh_p[:, 0], color="#D55E00", lw=1.5, ls="--", label=rf"P-only ($\kappa_I=0$): mRNA ({wh_p[-1,0]:.3f})")
-    ax.axhline(1.0 / 3.0, color="#666666", lw=1.2, ls=":", label="w/o Feedback (0.333)")
-    ax.set_title(r"(c) Modality Control under BIC mRNA Fault ($\sigma=4$)")
+    ax.plot(t_w, wh_pi[:, 0], color="#D55E00", lw=2.1, label=f"Smooth PI: View 1 ({wh_pi[-1,0]:.3f})")
+    ax.plot(t_w, wh_null[:, 0], color="#9E0142", lw=2.1, ls="-", label=f"Null-SNR PI: View 1 ({wh_null[-1,0]:.3f})")
+    ax.plot(t_w, wh_pi[:, 1], color="#0072B2", lw=2.0, label=f"Smooth PI: View 2 ({wh_pi[-1,1]:.3f})")
+    ax.plot(t_w, wh_dz[:, 0], color="#CC79A7", lw=1.7, ls="-.", label=f"DZ-PI: View 1 ({wh_dz[-1,0]:.3f})")
+    ax.plot(t_w, wh_p[:, 0], color="#D55E00", lw=1.5, ls="--", label=rf"P-only ($\kappa_I=0$): View 1 ({wh_p[-1,0]:.3f})")
+    ax.axhline(1.0 / 4.0, color="#666666", lw=1.2, ls=":", label="w/o Feedback (0.250)")
+    ax.set_title(r"(c) View Control under BBC4view View 1 Fault ($\sigma=4$)")
     ax.set_xlabel(r"Closed-loop iteration $t$")
-    ax.set_ylabel(r"Modality weight $w_v(t)$")
-    ax.set_ylim(-0.02, 0.94)
-    ax.legend(loc="upper right", fontsize=6.4, frameon=True, framealpha=0.94)
+    ax.set_ylabel(r"View weight $w_v(t)$")
+    ax.set_ylim(-0.015, 0.46)
+    ax.legend(loc="upper right", fontsize=6.2, frameon=True, framealpha=0.94)
     ax.grid(alpha=0.20, ls=":")
     ax_c = ax
 
     ax = axs[1, 1]
     specs = [
-        ("KIRC_mRNA", 0, "mRNA", "#D55E00", "-"),
-        ("KIRC_Methylation", 1, "Methylation", "#0072B2", "--"),
-        ("KIRC_miRNA", 2, "miRNA", "#009E73", "-."),
+        ("MSRC-v1_View 1", 0, "View 1 (CM)", "#D55E00", "-"),
+        ("MSRC-v1_View 2", 1, "View 2 (HOG)", "#0072B2", "--"),
+        ("MSRC-v1_View 3", 2, "View 3 (GIST)", "#009E73", "-."),
     ]
     for key, idx_v, lbl, col, ls in specs:
-        wh = np.array(traj["corrupted_nodz"][key]["weights_history"])
-        wh3 = np.array(traj3["corrupted"][key]["weights_history"])
+        wh = np.array(traj["corrupted_smooth"][key]["weights_history"], dtype=float)
+        wh3 = np.array(traj3["corrupted"][key]["weights_history"], dtype=float)
         ax.plot(
             np.arange(len(wh)), wh[:, idx_v], color=col, ls=ls, lw=2.0,
             label=f"{lbl}: Smooth {wh[-1, idx_v]:.3f} | Null-SNR {wh3[-1, idx_v]:.3f}",
         )
-    ax.set_title(r"(d) Cross-Modal Fault Suppression on KIRC ($\sigma=4, 60\%$ drop)")
+    ax.set_title(r"(d) Cross-View Fault Suppression on MSRC-v1 ($\sigma=4, 60\%$ drop)")
     ax.set_xlabel(r"Closed-loop iteration $t$")
     ax.set_ylabel(r"Corrupted weight $w_{\mathrm{corr}}(t)$")
-    ax.set_ylim(-0.01, 0.36)
-    ax.legend(loc="upper right", fontsize=6.7, frameon=True, framealpha=0.94)
+    ax.set_ylim(-0.008, 0.25)
+    ax.legend(loc="upper right", fontsize=6.5, frameon=True, framealpha=0.94)
     ax.grid(alpha=0.20, ls=":")
 
     fig.tight_layout(h_pad=2.1, w_pad=2.1)
 
     # Create zoomed inset AFTER tight_layout to avoid tight_layout warning & legend overlap
-    ax_in = inset_axes(ax_c, width="100%", height="100%", bbox_to_anchor=(0.38, 0.16, 0.58, 0.30), bbox_transform=ax_c.transAxes, borderpad=0)
+    ax_in = inset_axes(ax_c, width="100%", height="100%", bbox_to_anchor=(0.36, 0.22, 0.58, 0.28), bbox_transform=ax_c.transAxes, borderpad=0)
     ax_in.plot(t_w, wh_pi[:, 0], color="#D55E00", lw=1.8)
     ax_in.plot(t_w, wh_null[:, 0], color="#9E0142", lw=1.8)
     ax_in.plot(t_w, wh_dz[:, 0], color="#CC79A7", lw=1.4, ls="-.")
     ax_in.plot(t_w, wh_p[:, 0], color="#D55E00", lw=1.3, ls="--")
     ax_in.set_xlim(12, 44)
-    ax_in.set_ylim(-0.001, 0.042)
+    ax_in.set_ylim(-0.002, 0.072)
     ax_in.tick_params(labelsize=6.0)
     ax_in.set_title("Steady-State Rejection ($t \\geq 12$)", fontsize=6.4, pad=2)
     ax_in.grid(alpha=0.25, ls=":")
@@ -458,12 +460,12 @@ def make_p2_fig2_dynamics(traj: dict, traj3: dict) -> None:
 
 
 def make_p2_fig3_fault_tolerance(stress: pd.DataFrame, stress3: pd.DataFrame) -> None:
-    modalities = ["mRNA", "Methylation", "miRNA"]
+    slots = ["View 1", "View 2", "View 3"]
     comb = pd.concat([stress, stress3], ignore_index=True)
     all_sigs = [0.0, 0.5, 1.0, 2.0, 4.0]
     sig_to_idx = {s: i for i, s in enumerate(all_sigs)}
     ari_methods = [
-        "CL-VSSC (No-DZ PI)",
+        "CL-VSSC (Smooth PI)",
         "CL-VSSC (Null-SNR PI)",
         "CL-VSSC (DZ-PI)",
         "CL-VSSC (w/o Feedback)",
@@ -475,7 +477,7 @@ def make_p2_fig3_fault_tolerance(stress: pd.DataFrame, stress3: pd.DataFrame) ->
         "Subtype-GAN",
     ]
     weight_methods = [
-        "CL-VSSC (No-DZ PI)",
+        "CL-VSSC (Smooth PI)",
         "CL-VSSC (Null-SNR PI)",
         "CL-VSSC (DZ-PI)",
         "CL-VSSC (w/o Feedback)",
@@ -483,10 +485,16 @@ def make_p2_fig3_fault_tolerance(stress: pd.DataFrame, stress3: pd.DataFrame) ->
         "Seurat-WNN",
         "Attention-MOAE",
     ]
+    s4 = comb[comb["noise_sigma"] == 4.0]
+    piv_w4 = s4.pivot_table(index=["dataset", "slot", "seed"], columns="method", values="w_corrupted")
+    w_comps = ["CL-VSSC (DZ-PI)", "CL-VSSC (w/o Feedback)", "MCGC", "Seurat-WNN", "Attention-MOAE"]
+    pvals_w = [float(wilcoxon((piv_w4[c] - piv_w4["CL-VSSC (Null-SNR PI)"]).dropna(), alternative="greater")[1]) for c in w_comps]
+    max_qw = max(_bh_fdr(pvals_w))
+    wins_w = int((piv_w4["MCGC"] > piv_w4["CL-VSSC (Null-SNR PI)"]).sum())
 
     fig, axs = plt.subplots(2, 3, figsize=(11.5, 5.75), sharex=True)
-    for col_idx, mod in enumerate(modalities):
-        sub_m = comb[comb["modality"] == mod]
+    for col_idx, slot in enumerate(slots):
+        sub_m = comb[comb["slot"] == slot]
         ax_top = axs[0, col_idx]
         n_ari = len(ari_methods)
         for m_idx, m in enumerate(ari_methods):
@@ -501,11 +509,11 @@ def make_p2_fig3_fault_tolerance(stress: pd.DataFrame, stress3: pd.DataFrame) ->
                 x_ord, means.to_numpy(), yerr=se.to_numpy(),
                 label=DISPLAY_P2[m], color=PALETTE[m], linestyle=LINESTYLES[m],
                 marker=MARKERS[m], markersize=4.8 if "Null-SNR" in m else 4.0,
-                lw=2.1 if ("No-DZ" in m or "Null-SNR" in m) else 1.25, capsize=2.0,
+                lw=2.1 if ("Smooth" in m or "Null-SNR" in m or "DZ-PI" in m) else 1.25, capsize=2.0,
             )
-        ax_top.set_title(f"{mod} Corruption", fontweight="bold")
+        ax_top.set_title(f"{slot} Corruption", fontweight="bold")
         if col_idx == 0:
-            ax_top.set_ylabel("Clean Subtype Retention (ARI)")
+            ax_top.set_ylabel("Clean Partition Retention (ARI)")
         ax_top.set_ylim(0.10, 1.04)
         ax_top.grid(alpha=0.20, ls=":")
 
@@ -523,23 +531,23 @@ def make_p2_fig3_fault_tolerance(stress: pd.DataFrame, stress3: pd.DataFrame) ->
                 x_ord, means.to_numpy(), yerr=se.to_numpy(),
                 label=DISPLAY_P2[m], color=PALETTE[m], linestyle=LINESTYLES[m],
                 marker=MARKERS[m], markersize=4.8 if "Null-SNR" in m else 4.0,
-                lw=2.1 if ("No-DZ" in m or "Null-SNR" in m) else 1.25, capsize=2.0,
+                lw=2.1 if ("Smooth" in m or "Null-SNR" in m or "DZ-PI" in m) else 1.25, capsize=2.0,
             )
         ax_bot.set_xlabel(r"Noise severity $\sigma$ (dropout $0\% \rightarrow 60\%$)")
         if col_idx == 0:
             ax_bot.set_ylabel(r"Corrupted weight $w_{\mathrm{corr}}$")
             ax_bot.text(
-                2.5, 0.56, "36/36 wins\n($q=1.46\\times 10^{-11}$)",
+                2.4, 0.35, f"{wins_w}/{len(piv_w4)} wins\n($q={_fmt_q(max_qw).strip('$')}$)",
                 ha="center", va="center", fontsize=6.9, color="#782857", fontweight="bold",
                 bbox=dict(boxstyle="round,pad=0.22", facecolor="#FDF3F8", edgecolor="#E5B8D0", lw=0.8),
             )
-        ax_bot.set_ylim(-0.01, 0.72)
+        ax_bot.set_ylim(-0.01, 0.42)
         ax_bot.set_xticks(np.arange(len(all_sigs)))
         ax_bot.set_xticklabels([f"{sv:.1f}" for sv in all_sigs])
         ax_bot.grid(alpha=0.20, ls=":")
 
     handles, labels = axs[0, 0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 1.02), ncol=5, frameon=True, fontsize=7.3)
+    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 1.02), ncol=5, frameon=True, fontsize=7.2)
     fig.tight_layout(rect=[0, 0, 1, 0.90], h_pad=1.6, w_pad=1.5)
     fig.savefig(FIG_DIR / "p2_fig3_fault_tolerance.pdf", bbox_inches="tight")
     plt.close(fig)
@@ -673,22 +681,25 @@ def make_p2_fig5_sensitivity(sens_pi: pd.DataFrame, sens_mu: pd.DataFrame, sens_
     ax = axs[0]
     kappas = sorted(sens_pi["kappa_i"].unique())
     taus = sorted(sens_pi["tau"].unique())
-    piv_ari = sens_pi.groupby(["kappa_i", "tau"])["fault_ari"].mean().unstack().loc[kappas, taus]
-    piv_cln = sens_pi.groupby(["kappa_i", "tau"])["clean_neg_log10_perm_p"].mean().unstack().loc[kappas, taus]
+    piv_ari = sens_pi.groupby(["kappa_i", "tau"])["fault_retention_ari"].mean().unstack().loc[kappas, taus]
+    piv_cln = sens_pi.groupby(["kappa_i", "tau"])["clean_ari"].mean().unstack().loc[kappas, taus]
     mat = piv_ari.to_numpy()
-    im = ax.imshow(mat, cmap="YlGnBu", aspect="auto", vmin=0.38, vmax=0.82)
+    vmin = max(0.0, float(mat.min()) - 0.02)
+    vmax = min(1.0, float(mat.max()) + 0.02)
+    mid_th = 0.52 * vmin + 0.48 * vmax
+    im = ax.imshow(mat, cmap="YlGnBu", aspect="auto", vmin=vmin, vmax=vmax)
     ax.set_xticks(np.arange(len(taus)))
     ax.set_xticklabels([f"{t:.2f}" for t in taus])
     ax.set_yticks(np.arange(len(kappas)))
     ax.set_yticklabels([f"{k:.2f}" for k in kappas])
     ax.set_xlabel(r"Mirror-descent entropy temperature $\tau$")
     ax.set_ylabel(r"Integral gain $\kappa_I$")
-    ax.set_title(r"(a) PI Grid: Mean Fault ARI (Clean $-\log_{10}p$)", pad=8)
+    ax.set_title(r"(a) PI Grid: Mean Fault Ret. ARI (Clean ARI)", pad=8)
     for i in range(len(kappas)):
         for j in range(len(taus)):
             v_ari = mat[i, j]
             v_cln = float(piv_cln.iloc[i, j])
-            txt_c = "white" if v_ari >= 0.62 else "#111111"
+            txt_c = "white" if v_ari >= mid_th else "#111111"
             is_def = abs(kappas[i] - 0.35) < 1e-6 and abs(taus[j] - 0.20) < 1e-6
             y_txt = i + 0.09 if is_def else i
             ax.text(j, y_txt, f"{v_ari:.2f}\n({v_cln:.2f})", ha="center", va="center",
@@ -696,29 +707,33 @@ def make_p2_fig5_sensitivity(sens_pi: pd.DataFrame, sens_mu: pd.DataFrame, sens_
             if is_def:
                 ax.add_patch(plt.Rectangle((j - 0.48, i - 0.48), 0.96, 0.96, fill=False, edgecolor="#D55E00", lw=2.0))
                 ax.text(j, i - 0.43, "Default", ha="center", va="top", fontsize=5.7, color="#D55E00", fontweight="bold")
-    fig.colorbar(im, ax=ax, fraction=0.045, pad=0.03, label="Mean Fault ARI (BIC & KIRC)")
+    fig.colorbar(im, ax=ax, fraction=0.045, pad=0.03, label="Mean Fault Retention ARI (BBC4view & MSRC-v1)")
 
     ax = axs[1]
     mus = sorted(sens_mu["mu_max"].unique())
-    bic_m = sens_mu[sens_mu["cohort"] == "BIC"].set_index("mu_max").reindex(mus)
-    kirc_m = sens_mu[sens_mu["cohort"] == "KIRC"].set_index("mu_max").reindex(mus)
-    l1 = ax.plot(mus, bic_m["silhouette"], "-o", color="#0072B2", lw=2.0, markersize=5.0, label="BIC Silhouette")
-    l2 = ax.plot(mus, kirc_m["silhouette"], "--s", color="#01665E", lw=2.0, markersize=4.8, label="KIRC Silhouette")
+    bbc_m = sens_mu[sens_mu["dataset"] == "BBC4view"].set_index("mu_max").reindex(mus)
+    msrc_m = sens_mu[sens_mu["dataset"] == "MSRC-v1"].set_index("mu_max").reindex(mus)
+    l1 = ax.plot(mus, bbc_m["silhouette"], "-o", color="#0072B2", lw=2.0, markersize=5.0, label="BBC4view Silhouette")
+    l2 = ax.plot(mus, msrc_m["silhouette"], "--s", color="#01665E", lw=2.0, markersize=4.8, label="MSRC-v1 Silhouette")
     ax.set_xlabel(r"Dual spectral-gap ceiling $\mu_{\max}$")
     ax.set_ylabel("Mean Silhouette score", color="#003B5C")
-    ax.set_ylim(0.425, 0.518)
+    s_lo = float(min(bbc_m["silhouette"].min(), msrc_m["silhouette"].min())) - 0.008
+    s_hi = float(max(bbc_m["silhouette"].max(), msrc_m["silhouette"].max())) + 0.022
+    ax.set_ylim(s_lo, s_hi)
     ax.set_xticks(mus)
     ax.axvline(0.12, color="#D55E00", ls=":", lw=1.3)
-    ax.text(0.125, 0.429, "Default\n0.12", fontsize=6.9, color="#D55E00", fontweight="bold")
+    ax.text(0.125, s_lo + 0.004, "Default\n0.12", fontsize=6.9, color="#D55E00", fontweight="bold")
     ax_r = ax.twinx()
     ax_r.spines["top"].set_visible(False)
-    l3 = ax_r.plot(mus, bic_m["gap_final"], "-.^", color="#D55E00", lw=1.8, markersize=4.8, label=r"BIC Gap $\Delta\lambda_c$")
-    l4 = ax_r.plot(mus, kirc_m["gap_final"], ":d", color="#CC79A7", lw=1.9, markersize=4.8, label=r"KIRC Gap $\Delta\lambda_c$")
+    l3 = ax_r.plot(mus, bbc_m["gap_final"], "-.^", color="#D55E00", lw=1.8, markersize=4.8, label=r"BBC4view Gap $\Delta\lambda_c$")
+    l4 = ax_r.plot(mus, msrc_m["gap_final"], ":d", color="#CC79A7", lw=1.9, markersize=4.8, label=r"MSRC-v1 Gap $\Delta\lambda_c$")
     ax_r.set_ylabel(r"Spectral gap $\Delta\lambda_c$", color="#8C3B00")
     ax_r.tick_params(axis="y", labelcolor="#8C3B00")
-    ax_r.set_ylim(0.025, 0.132)
+    g_lo = float(min(bbc_m["gap_final"].min(), msrc_m["gap_final"].min())) - 0.008
+    g_hi = float(max(bbc_m["gap_final"].max(), msrc_m["gap_final"].max())) + 0.022
+    ax_r.set_ylim(g_lo, g_hi)
     lines = l1 + l2 + l3 + l4
-    ax.legend(lines, [l.get_label() for l in lines], loc="upper left", ncol=2, fontsize=6.1, frameon=True, framealpha=0.93)
+    ax.legend(lines, [l.get_label() for l in lines], loc="upper left", ncol=2, fontsize=6.0, frameon=True, framealpha=0.93)
     ax.set_title(r"(b) Spectral-Gap Gain $\mu_{\max}$ Sweep", pad=8)
     ax.grid(alpha=0.20, ls=":")
 
@@ -757,63 +772,89 @@ def write_p2_tab1_controller_ablation(
     ksens: pd.DataFrame,
     stress: pd.DataFrame,
     traj: dict,
-    tcga3: pd.DataFrame,
+    bm3: pd.DataFrame,
     ksens3: pd.DataFrame,
     stress3: pd.DataFrame,
     traj3: dict,
 ) -> None:
     ab_methods = [
-        "CL-VSSC (No-DZ PI)",
+        "CL-VSSC (Smooth PI)",
         "CL-VSSC (Null-SNR PI)",
         "CL-VSSC (DZ-PI)",
         "CL-VSSC (P-only)",
         "CL-VSSC (w/o Feedback)",
         "CL-VSSC (w/o SpecCtrl)",
     ]
-    comb_b = pd.concat([bench, tcga3], ignore_index=True)
+    comb_b = pd.concat([bench, bm3], ignore_index=True)
     comb_k = pd.concat([ksens, ksens3], ignore_index=True)
     comb_s = pd.concat([stress, stress3], ignore_index=True)
     s4 = comb_s[comb_s["noise_sigma"] == 4.0]
-    bic_map = {
-        "CL-VSSC (No-DZ PI)": f"{traj['corrupted_nodz']['BIC_mRNA']['weights_history'][-1][0]:.3f}",
-        "CL-VSSC (Null-SNR PI)": f"{traj3['corrupted']['BIC_mRNA']['weights_history'][-1][0]:.3f}",
-        "CL-VSSC (DZ-PI)": f"{traj['corrupted_dz']['BIC_mRNA']['weights_history'][-1][0]:.3f}",
-        "CL-VSSC (P-only)": f"{traj['corrupted_ponly_nodz']['BIC_mRNA']['weights_history'][-1][0]:.3f}",
-        "CL-VSSC (w/o Feedback)": "0.333",
+    bbc_map = {
+        "CL-VSSC (Smooth PI)": f"{traj['corrupted_smooth']['BBC4view_View 1']['weights_history'][-1][0]:.3f}",
+        "CL-VSSC (Null-SNR PI)": f"{traj3['corrupted']['BBC4view_View 1']['weights_history'][-1][0]:.3f}",
+        "CL-VSSC (DZ-PI)": f"{traj['corrupted_dz']['BBC4view_View 1']['weights_history'][-1][0]:.3f}",
+        "CL-VSSC (P-only)": f"{traj['corrupted_ponly']['BBC4view_View 1']['weights_history'][-1][0]:.3f}",
+        "CL-VSSC (w/o Feedback)": "0.250",
         "CL-VSSC (w/o SpecCtrl)": "---",
     }
+
+    stats_rows = []
+    for m in ab_methods:
+        b = comb_b[comb_b["method"] == m]
+        ksub = comb_k[comb_k["method"] == m]
+        st_m = s4[s4["method"] == m]
+        stats_rows.append({
+            "method": m,
+            "ari": float(b["ari"].mean()),
+            "nmi": float(b["nmi"].mean()),
+            "acc": float(b["acc"].mean()),
+            "sil": float(b["silhouette"].mean()),
+            "kari": float(ksub["ari"].mean()) if len(ksub) else float("nan"),
+            "bbc_w": bbc_map[m],
+            "w_corr": float(st_m["w_corrupted"].mean()) if len(st_m) else float("nan"),
+            "gt_ari": float(st_m["gt_ari"].mean()) if len(st_m) else float("nan"),
+            "ret_ari": float(st_m["clean_retention_ari"].mean()) if len(st_m) else float("nan"),
+        })
+
+    max_ari = max(r["ari"] for r in stats_rows)
+    max_nmi = max(r["nmi"] for r in stats_rows)
+    max_acc = max(r["acc"] for r in stats_rows)
+    max_sil = max(r["sil"] for r in stats_rows)
+    max_kari = max(r["kari"] for r in stats_rows if not np.isnan(r["kari"]))
+    min_bbcw = min(float(r["bbc_w"]) for r in stats_rows if r["bbc_w"] != "---")
+    min_wcorr = min(r["w_corr"] for r in stats_rows if not np.isnan(r["w_corr"]))
+    max_gt = max(r["gt_ari"] for r in stats_rows if not np.isnan(r["gt_ari"]))
 
     lines = [
         r"\begin{table*}[t]",
         r"\centering",
-        r"\caption{Nominal-Baseline Controller Ablation (10 TCGA Cohorts) and $\sigma=4.0$ Multi-Modal Sensor Fault Rejection}",
+        r"\caption{Nominal-Baseline Controller Ablation (8 Public Multi-View Benchmarks, $N=8{,}201$) and $\sigma=4.0$ Sensor Fault Rejection}",
         r"\label{tab:p2_ablation}",
         r"\scriptsize",
         r"\renewcommand{\arraystretch}{1.14}",
         r"\setlength{\tabcolsep}{3.0pt}",
         r"\begin{tabular}{lcccccccc}",
         r"\toprule",
-        r"Variant & \shortstack{Clean Sig.\\($p_{\mathrm{perm}}{<}0.05$)} & \shortstack{Clean Mean\\$-\log_{10}p_{\mathrm{perm}}$} & \shortstack{Clean Med.\\$-\log_{10}p_{\mathrm{perm}}$} & \shortstack{Clean\\Silhouette} & \shortstack{$k$-Sweep\\(/40)} & \shortstack{BIC Fault\\$w_{\mathrm{mRNA}}$} & \shortstack{Fault Mean\\$w_{\mathrm{corr}}$} & \shortstack{Fault ARI\\(36 runs)} \\",
+        r"Variant & \shortstack{Clean\\ARI} & \shortstack{Clean\\NMI} & \shortstack{Clean\\ACC} & \shortstack{Clean\\Sil.} & \shortstack{$k$-Sweep\\ARI} & \shortstack{BBC4v Fault\\$w_1$} & \shortstack{Fault Mean\\$w_{\mathrm{corr}}$} & \shortstack{Fault GT ARI\\(Ret.\ ARI)} \\",
         r"\midrule",
     ]
-    for m in ab_methods:
-        b = comb_b[comb_b["method"] == m]
-        sig_cnt = int((b["perm_p"] < 0.05).sum())
-        mn = float(b["neg_log10_perm_p"].mean())
-        md = float(b["neg_log10_perm_p"].median())
-        sil = float(b["silhouette"].mean())
-        k_cnt = f"{int((comb_k[comb_k['method'] == m]['perm_p'] < 0.05).sum())}/40" if m in set(comb_k["method"]) else "---"
-        st_m = s4[s4["method"] == m]
-        w_m = f"{st_m['w_corrupted'].mean():.3f}" if len(st_m) > 0 and not np.isnan(st_m['w_corrupted'].mean()) else "---"
-        ari_s = f"{st_m['clean_retention_ari'].mean():.3f}" if len(st_m) > 0 else "---"
-        lbl = "CL-VSSC (Smooth PI)" if m == "CL-VSSC (No-DZ PI)" else DISPLAY_P2[m]
-        sig_str = f"\\textbf{{{sig_cnt}/10}}" if sig_cnt == 5 else f"{sig_cnt}/10"
-        sil_str = f"\\textbf{{{sil:.3f}}}" if abs(sil - 0.516) < 5e-4 else f"{sil:.3f}"
-        k_str = f"\\textbf{{{k_cnt}}}" if k_cnt == "23/40" else k_cnt
-        bic_str = f"\\textbf{{{bic_map[m]}}}" if bic_map[m] == "0.001" else bic_map[m]
-        w_str = f"\\textbf{{{w_m}}}" if w_m == "0.002" else w_m
-        ari_str = f"\\textbf{{{ari_s}}}" if ari_s == "0.587" else ari_s
-        lines.append(f"{lbl} & {sig_str} & {mn:.3f} & {md:.3f} & {sil_str} & {k_str} & {bic_str} & {w_str} & {ari_str} \\\\")
+    for r in stats_rows:
+        m = r["method"]
+        lbl = DISPLAY_P2[m]
+        ari_s = f"\\textbf{{{r['ari']:.3f}}}" if abs(r["ari"] - max_ari) < 5e-4 else f"{r['ari']:.3f}"
+        nmi_s = f"\\textbf{{{r['nmi']:.3f}}}" if abs(r["nmi"] - max_nmi) < 5e-4 else f"{r['nmi']:.3f}"
+        acc_s = f"\\textbf{{{r['acc']:.3f}}}" if abs(r["acc"] - max_acc) < 5e-4 else f"{r['acc']:.3f}"
+        sil_s = f"\\textbf{{{r['sil']:.3f}}}" if abs(r["sil"] - max_sil) < 5e-4 else f"{r['sil']:.3f}"
+        k_s = "---" if np.isnan(r["kari"]) else (f"\\textbf{{{r['kari']:.3f}}}" if abs(r["kari"] - max_kari) < 5e-4 else f"{r['kari']:.3f}")
+        bbc_s = "---" if r["bbc_w"] == "---" else (f"\\textbf{{{r['bbc_w']}}}" if abs(float(r["bbc_w"]) - min_bbcw) < 5e-4 else r["bbc_w"])
+        wc_s = "---" if np.isnan(r["w_corr"]) else (f"\\textbf{{{r['w_corr']:.3f}}}" if abs(r["w_corr"] - min_wcorr) < 5e-4 else f"{r['w_corr']:.3f}")
+        if np.isnan(r["gt_ari"]):
+            gt_s = "---"
+        elif abs(r["gt_ari"] - max_gt) < 5e-4:
+            gt_s = f"\\textbf{{{r['gt_ari']:.3f}}} ({r['ret_ari']:.3f})"
+        else:
+            gt_s = f"{r['gt_ari']:.3f} ({r['ret_ari']:.3f})"
+        lines.append(f"{lbl} & {ari_s} & {nmi_s} & {acc_s} & {sil_s} & {k_s} & {bbc_s} & {wc_s} & {gt_s} \\\\")
 
     lines.extend([r"\bottomrule", r"\end{tabular}", r"\end{table*}"])
     (TAB_DIR / "p2_tab1_controller_ablation.tex").write_text("\n".join(lines) + "\n")
@@ -822,7 +863,7 @@ def write_p2_tab1_controller_ablation(
 def write_p2_tab2_fault_stress(stress: pd.DataFrame, stress3: pd.DataFrame) -> None:
     comb_s = pd.concat([stress, stress3], ignore_index=True)
     methods = [
-        "CL-VSSC (No-DZ PI)",
+        "CL-VSSC (Smooth PI)",
         "CL-VSSC (Null-SNR PI)",
         "CL-VSSC (DZ-PI)",
         "CL-VSSC (w/o Feedback)",
@@ -833,29 +874,29 @@ def write_p2_tab2_fault_stress(stress: pd.DataFrame, stress3: pd.DataFrame) -> N
         "Attention-MOAE",
         "Subtype-GAN",
     ]
-    mods = ["mRNA", "Methylation", "miRNA"]
+    slots = ["View 1", "View 2", "View 3"]
 
     lines = [
         r"\begin{table*}[t]",
         r"\centering",
-        r"\caption{Three-Modality Sensor-Fault Stress Summary across BIC, KIRC, LIHC, and GBM (4 Cohorts $\times$ 3 Seeds = 12 Runs per Setting; One-Sided Paired Wilcoxon BH-FDR $q$ Across $n=36$ $\sigma=4.0$ Runs, with $q = 1.46{\times}10^{-11}$ Fault-Weight Suppression vs.\ Every Weighted Baseline)}",
+        r"\caption{Cross-View Sensor-Fault Stress Summary across BBC4view, MSRC-v1, 3Sources, and Yale (4 Datasets $\times$ 3 Seeds = 12 Runs per Setting; One-Sided Paired Wilcoxon BH-FDR $q$ Across $n=36$ $\sigma=4.0$ Runs, with $q = 1.46{\times}10^{-11}$ Fault-Weight Suppression vs.\ Every Weighted Baseline)}",
         r"\label{tab:p2_fault}",
         r"\scriptsize",
         r"\renewcommand{\arraystretch}{1.14}",
         r"\setlength{\tabcolsep}{2.2pt}",
         r"\begin{tabular}{llcccccccccc}",
         r"\toprule",
-        r"Fault Scenario & Metric & \shortstack{CL-\\VSSC} & \shortstack{Null-\\SNR} & \shortstack{DZ-\\PI} & \shortstack{w/o\\FB} & SNF & NEMO & MCGC & \shortstack{Seurat\\WNN} & \shortstack{Att.\\MOAE} & \shortstack{Sub.\\GAN} \\",
+        r"Fault Scenario & Metric & \shortstack{Smooth\\PI} & \shortstack{Null-\\SNR} & \shortstack{DZ-\\PI} & \shortstack{w/o\\FB} & SNF & NEMO & MCGC & \shortstack{Seurat\\WNN} & \shortstack{Att.\\MOAE} & \shortstack{Sub.\\GAN} \\",
         r"\midrule",
     ]
-    for mod in mods:
-        sub = comb_s[(comb_s["modality"] == mod) & (comb_s["noise_sigma"] == 4.0)]
+    for sl in slots:
+        sub = comb_s[(comb_s["slot"] == sl) & (comb_s["noise_sigma"] == 4.0)]
         ari_vals = sub.groupby("method")["clean_retention_ari"].mean().to_dict()
-        surv_vals = sub.groupby("method")["neg_log10_p"].mean().to_dict()
+        gt_vals = sub.groupby("method")["gt_ari"].mean().to_dict()
         w_vals = sub.groupby("method")["w_corrupted"].mean().to_dict()
 
-        lines.append(f"{mod} ($\\sigma{{=}}4.0$) & ARI retention & " + " & ".join(f"{ari_vals[m]:.3f}" for m in methods) + r" \\")
-        lines.append(r" & $-\log_{10}p_{\mathrm{asymp}}$ & " + " & ".join(f"{surv_vals[m]:.3f}" for m in methods) + r" \\")
+        lines.append(f"{sl} ($\\sigma{{=}}4.0$) & ARI retention & " + " & ".join(f"{ari_vals[m]:.3f}" for m in methods) + r" \\")
+        lines.append(r" & GT ARI & " + " & ".join(f"{gt_vals[m]:.3f}" for m in methods) + r" \\")
         lines.append(r" & Fault weight & " + " & ".join("---" if np.isnan(w_vals[m]) else f"{w_vals[m]:.3f}" for m in methods) + r" \\")
         lines.append(r"\midrule")
 
@@ -863,28 +904,32 @@ def write_p2_tab2_fault_stress(stress: pd.DataFrame, stress3: pd.DataFrame) -> N
         sub = comb_s[comb_s["noise_sigma"] == sig]
         ari_vals = sub.groupby("method")["clean_retention_ari"].mean().to_dict()
         mx_ari = max(ari_vals.values())
-        surv_vals = sub.groupby("method")["neg_log10_p"].mean().to_dict()
+        gt_vals = sub.groupby("method")["gt_ari"].mean().to_dict()
+        mx_gt = max(gt_vals.values())
         w_vals = sub.groupby("method")["w_corrupted"].mean().to_dict()
 
         lines.append(
-            f"All assays ($\\sigma{{=}}{sig:.1f}$, {lbl}) & ARI retention & "
-            + " & ".join(f"\\textbf{{{ari_vals[m]:.3f}}}" if ari_vals[m] >= mx_ari - 1e-6 else f"{ari_vals[m]:.3f}" for m in methods) + r" \\"
+            f"All views ($\\sigma{{=}}{sig:.1f}$, {lbl}) & ARI retention & "
+            + " & ".join(f"\\textbf{{{ari_vals[m]:.3f}}}" if ari_vals[m] >= mx_ari - 5e-4 else f"{ari_vals[m]:.3f}" for m in methods) + r" \\"
         )
-        lines.append(r" & $-\log_{10}p_{\mathrm{asymp}}$ & " + " & ".join(f"{surv_vals[m]:.3f}" for m in methods) + r" \\")
+        lines.append(
+            r" & GT ARI & "
+            + " & ".join(f"\\textbf{{{gt_vals[m]:.3f}}}" if gt_vals[m] >= mx_gt - 5e-4 else f"{gt_vals[m]:.3f}" for m in methods) + r" \\"
+        )
         lines.append(
             r" & Fault weight & "
-            + " & ".join("---" if np.isnan(w_vals[m]) else (f"\\textbf{{{w_vals[m]:.3f}}}" if m in ("CL-VSSC (No-DZ PI)", "CL-VSSC (Null-SNR PI)") else f"{w_vals[m]:.3f}") for m in methods) + r" \\"
+            + " & ".join("---" if np.isnan(w_vals[m]) else (f"\\textbf{{{w_vals[m]:.3f}}}" if m in ("CL-VSSC (Smooth PI)", "CL-VSSC (Null-SNR PI)") else f"{w_vals[m]:.3f}") for m in methods) + r" \\"
         )
         if sig == 2.0:
             lines.append(r"\midrule")
         else:
-            piv_ari = sub.pivot_table(index=["cohort", "modality", "seed"], columns="method", values="clean_retention_ari")
-            ref_m = "CL-VSSC (Null-SNR PI)"
+            piv_gt = sub.pivot_table(index=["dataset", "slot", "seed"], columns="method", values="gt_ari")
+            ref_m = "CL-VSSC (DZ-PI)"
             others_m = [m for m in methods if m != ref_m]
-            pvals = [float(wilcoxon((piv_ari[ref_m] - piv_ari[m]).dropna(), alternative="greater")[1]) for m in others_m]
+            pvals = [float(wilcoxon((piv_gt[ref_m] - piv_gt[m]).dropna(), alternative="greater")[1]) for m in others_m]
             qmap = dict(zip(others_m, _bh_fdr(pvals)))
             lines.append(
-                r" & BH-FDR $q$ (vs.\ Null) & "
+                r" & BH-FDR $q$ (DZ-PI GT) & "
                 + " & ".join("---" if m == ref_m else _fmt_q(qmap[m]) for m in methods) + r" \\"
             )
 
@@ -974,9 +1019,9 @@ def make_p2_fig6_stability_phase_200k(
     (c) 10k->300k linear scaling, and (d) N=200k mid-stream step-fault self-healing."""
     fig, axs = plt.subplots(2, 2, figsize=(11.9, 7.6))
 
-    # Panel (a): (K_p, kappa_I) Closed-Loop Stability Phase Diagram (BIC, delta_dz=0)
+    # Panel (a): (K_p, kappa_I) Closed-Loop Stability Phase Diagram (BBC4view, delta_dz=0)
     ax = axs[0, 0]
-    sub0 = phase_df[(phase_df["cohort"] == "BIC") & (phase_df["dead_zone"] == 0.0)].copy()
+    sub0 = phase_df[(phase_df["dataset"] == "BBC4view") & (phase_df["dead_zone"] == 0.0)].copy()
     kps = sorted(sub0["k_p"].unique())
     krs = sorted(sub0["kappa_i"].unique())
     regime_order = [
@@ -1022,7 +1067,7 @@ def make_p2_fig6_stability_phase_200k(
     ax.set_yticklabels([f"{k:g}" for k in krs], fontsize=7.4)
     ax.set_xlabel(r"Proportional mirror gain $K_p = \eta_w / \tau$")
     ax.set_ylabel(r"Integral-to-proportional ratio $\kappa_I = K_i / K_p$")
-    ax.set_title(r"(a) Closed-Loop PI Stability Phase Diagram (BIC, $\delta_{\mathrm{dz}}=0$)", pad=28)
+    ax.set_title(r"(a) Closed-Loop PI Stability Phase Diagram (BBC4view, $\delta_{\mathrm{dz}}=0$)", pad=28)
 
     for i, kr in enumerate(krs):
         for j, kp in enumerate(kps):
@@ -1059,7 +1104,7 @@ def make_p2_fig6_stability_phase_200k(
         ("Convergent_Default", r"Convergent ($K_p{=}1.5, \kappa_I{=}0.35, \delta_{\mathrm{dz}}{=}0$)", "#009E73", "-", 2.1),
         ("Stalled_DeadZone", r"Dead-Zone ($K_p{=}1.5, \kappa_I{=}0.35, \delta_{\mathrm{dz}}{=}0.25$)", "#5E4FA2", "--", 1.8),
         ("UnderActuated_LowKp", r"Under-Actuated ($K_p{=}0.25, \kappa_I{=}0$)", "#56B4E9", "-.", 1.9),
-        ("HighKi_Ringing", r"High-$K_i$ Overshoot ($K_p{=}0.25, \kappa_I{=}10, \Delta\mathcal{V}{>}0$)", "#E69F00", ":", 1.9),
+        ("HighKi_Ringing", r"Oscillatory ($K_p{=}0.5, \kappa_I{=}6.0, \Delta\mathcal{V}$ osc.)", "#E69F00", ":", 1.9),
         ("Collapse_HighKp", r"Over-Gain Collapse ($K_p{=}40, \kappa_I{=}10$)", "#D55E00", "-", 1.7),
     ]
     for key, lbl, col, ls, lw in traj_specs:
@@ -1069,12 +1114,12 @@ def make_p2_fig6_stability_phase_200k(
     ax.axhline(0.05, color="#444444", ls=":", lw=1.0)
     ax.text(10.0, 0.057, r"$5\%$ fault threshold", ha="left", va="bottom", fontsize=6.6, color="#333333")
     ax.set_xlim(0, 45)
-    ax.set_ylim(-0.015, 0.44)
+    ax.set_ylim(-0.015, 0.50)
     ax.set_xlabel(r"Closed-loop iteration $t$")
-    ax.set_ylabel(r"Corrupted mRNA weight $w_{\mathrm{mRNA}}(t)$")
+    ax.set_ylabel(r"Corrupted View 1 weight $w_1(t)$")
     ax.set_title(r"(b) Gain Regimes & Dead-Zone $\delta_{\mathrm{dz}}$ Margin Shift")
     ax.grid(alpha=0.20, ls=":")
-    ax.legend(loc="upper right", fontsize=6.1, frameon=True, framealpha=0.95)
+    ax.legend(loc="upper right", fontsize=5.9, frameon=True, framealpha=0.95)
     ax_b = ax
 
     # Panel (c): Ultra-Large-Scale Linear Complexity (10k -> 300k cells on A100-80GB)
@@ -1155,13 +1200,13 @@ def make_p2_fig6_stability_phase_200k(
 
     fig.tight_layout(h_pad=2.2, w_pad=2.2)
 
-    # Inset AFTER tight_layout: Dead-Zone Regime Distribution across common 7x7 grid (BIC + KIRC = 98 pts/bar)
+    # Inset AFTER tight_layout: Dead-Zone Regime Distribution across common 7x7 grid (BBC4view + MSRC-v1 = 98 pts/bar)
     kp_dz = [0.5, 1.0, 1.5, 2.5, 6.0, 15.0, 40.0]
     kr_dz = [0.0, 0.2, 0.35, 1.0, 2.5, 6.0, 10.0]
     sub_dz = phase_df[phase_df["k_p"].isin(kp_dz) & phase_df["kappa_i"].isin(kr_dz)]
     dz_vals = sorted(sub_dz["dead_zone"].unique())
     dz_counts = sub_dz.groupby(["dead_zone", "regime"]).size().unstack(fill_value=0).reindex(index=dz_vals, columns=regime_order, fill_value=0)
-    ax_in = inset_axes(ax_b, width="100%", height="100%", bbox_to_anchor=(0.44, 0.28, 0.52, 0.24), bbox_transform=ax_b.transAxes, borderpad=0)
+    ax_in = inset_axes(ax_b, width="100%", height="100%", bbox_to_anchor=(0.14, 0.54, 0.36, 0.24), bbox_transform=ax_b.transAxes, borderpad=0)
     bottom = np.zeros(len(dz_vals))
     x_dz = np.arange(len(dz_vals))
     for reg_name, reg_col in zip(regime_order, regime_colors):
@@ -1346,7 +1391,7 @@ def write_p2_supplementary_tables(
     summary: pd.DataFrame,
     bench: pd.DataFrame,
     stress: pd.DataFrame,
-    tcga3: pd.DataFrame,
+    bm3: pd.DataFrame,
     stress3: pd.DataFrame,
     sc_bench: pd.DataFrame,
     sc_fault: pd.DataFrame,
@@ -1354,6 +1399,7 @@ def write_p2_supplementary_tables(
     sc_fault3: pd.DataFrame,
 ) -> None:
     """Generate Supplementary Tables S-I to S-IV programmatically from results_v2/v3."""
+    mcgc_w4 = float(stress[(stress["method"] == "MCGC") & (stress["noise_sigma"] == 4.0)]["w_corrupted"].mean())
     # Table S-I: Notation, Default Parameters, and Asymptotic Complexity Comparison
     t1_lines = [
         r"\begin{table*}[t]",
@@ -1369,7 +1415,7 @@ def write_p2_supplementary_tables(
         r"\midrule",
         r"SNF \cite{wang2014snf} & Open-loop cross-diffusion & $\mathcal{O}(T_{\mathrm{diff}} n^3)$ & $\mathcal{O}(V n^2)$ & Fixed diffusion; no partition feedback \\",
         r"NEMO \cite{rappoport2019nemo} & Open-loop partial averaging & $\mathcal{O}(n^3)$ & $\mathcal{O}(V n^2)$ & No adaptive modal rejection \\",
-        r"MCGC \cite{zhan2019mcgc} & Inverse graph discrepancy & $\mathcal{O}(T n^3)$ & $\mathcal{O}(V n^2)$ & Heuristic weights ($w_{\mathrm{corr}}{=}0.190$ at $\sigma{=}4$) \\",
+        f"MCGC \\cite{{zhan2019mcgc}} & Inverse graph discrepancy & $\\mathcal{{O}}(T n^3)$ & $\\mathcal{{O}}(V n^2)$ & Heuristic weights ($w_{{\\mathrm{{corr}}}}{{=}}{mcgc_w4:.3f}$ at $\\sigma{{=}}4$) \\\\",
         r"Subtype-GAN \cite{yang2021subtypegan} & Deep WGAN + GMM latent & $\mathcal{O}(E n d_{\mathrm{tot}} h)$ & $\mathcal{O}(B d_{\mathrm{tot}})$ & Amortized encoder; $-60.8\%$ ADT-fault drop \\",
         r"Attention-MOAE \cite{moon2022moma} & Static attention autoencoder & $\mathcal{O}(E n d_{\mathrm{tot}} h)$ & $\mathcal{O}(B d_{\mathrm{tot}})$ & Equal-norm soft attention ($w_{\mathrm{ADT}}{=}0.198$) \\",
         r"Seurat-WNN \cite{hao2021seuratv4} & Local $k$-NN ratio weights & $\mathcal{O}(V n^2 \log n)$ & $\mathcal{O}(V n k)$ & No integral memory or dual pruning \\",
@@ -1383,13 +1429,13 @@ def write_p2_supplementary_tables(
     ]
     (TAB_DIR / "p2_stab1_notation_complexity.tex").write_text("\n".join(t1_lines) + "\n")
 
-    # Table S-II: 10-TCGA Cohort Metadata + Per-Cohort -log10(p_perm)
-    comb_b = pd.concat([bench, tcga3], ignore_index=True)
-    comb_b = comb_b[~comb_b["method"].str.startswith("OpenLoop_")].copy()
-    piv_p = comb_b.pivot_table(index="cohort", columns="method", values="neg_log10_perm_p")
-    piv_p_raw = comb_b.pivot_table(index="cohort", columns="method", values="perm_p")
+    # Table S-II: 8-Dataset Multi-View Metadata + Per-Dataset Clean ARI
+    comb_b = pd.concat([bench, bm3], ignore_index=True)
+    piv_ari = comb_b.pivot_table(index="dataset", columns="method", values="ari")
+    piv_nmi = comb_b.pivot_table(index="dataset", columns="method", values="nmi")
+    piv_acc = comb_b.pivot_table(index="dataset", columns="method", values="acc")
     m_cols = [
-        ("CL-VSSC (No-DZ PI)", r"\shortstack{Smooth\\PI}"),
+        ("CL-VSSC (Smooth PI)", r"\shortstack{Smooth\\PI}"),
         ("CL-VSSC (Null-SNR PI)", r"\shortstack{Null-\\SNR}"),
         ("CL-VSSC (DZ-PI)", r"\shortstack{DZ-\\PI}"),
         ("CL-VSSC (P-only)", r"\shortstack{P-\\only}"),
@@ -1402,47 +1448,49 @@ def write_p2_supplementary_tables(
         ("Attention-MOAE", r"\shortstack{Att.\\MOAE}"),
         ("Subtype-GAN", r"\shortstack{Sub.\\GAN}"),
     ]
-    sum_idx = summary.set_index("cohort")
     t2_lines = [
         r"\begin{table*}[t]",
         r"\centering",
-        r"\caption{Per-Cohort 10-TCGA Metadata ($N=3{,}113$, $1{,}235$ Events) and 5,000-Permutation Survival $-\log_{10}p_{\mathrm{perm}}$}",
+        f"\\caption{{Per-Dataset Clean Benchmark Metadata ($8$ Public Multi-View Datasets, $N={int(summary['n_samples'].sum()):,}$) and 3-Seed Mean Clean ARI}}",
         r"\label{tab:p2_stab2}",
         r"\scriptsize",
         r"\renewcommand{\arraystretch}{1.12}",
-        r"\setlength{\tabcolsep}{2.1pt}",
-        r"\begin{tabular}{lcc" + "c" * len(m_cols) + "}",
+        r"\setlength{\tabcolsep}{1.9pt}",
+        r"\begin{tabular}{llcc" + "c" * len(m_cols) + "}",
         r"\toprule",
-        r"Cohort & $n$ / Events & $c$ & " + " & ".join(lbl for _, lbl in m_cols) + r" \\",
+        r"Dataset & Domain & $n / c / V$ & \shortstack{Dim\\Ratio} & " + " & ".join(lbl for _, lbl in m_cols) + r" \\",
         r"\midrule",
     ]
-    for coh in COHORTS:
-        row_s = sum_idx.loc[coh]
-        ne_str = f"{int(row_s['n_samples'])} / {int(row_s['n_events'])}"
-        k_str = f"{int(row_s['canonical_k'])}"
-        vals = [float(piv_p.loc[coh, mk]) for mk, _ in m_cols]
+    for _, row_s in summary.iterrows():
+        ds_name = str(row_s["dataset"])
+        dom = str(row_s["domain"])
+        ncv_str = f"{int(row_s['n_samples']):,} / {int(row_s['n_classes'])} / {int(row_s['n_views'])}"
+        dr_str = f"{float(row_s['dim_ratio']):.1f}$\\times$"
+        vals = [float(piv_ari.loc[ds_name, mk]) for mk, _ in m_cols]
         mx = max(vals)
         cells = [
-            f"\\textbf{{{v:.3f}}}" if abs(v - mx) < 1e-6 else f"{v:.3f}"
+            f"\\textbf{{{v:.3f}}}" if abs(v - mx) < 5e-4 else f"{v:.3f}"
             for v in vals
         ]
-        t2_lines.append(f"{coh} & {ne_str} & {k_str} & " + " & ".join(cells) + r" \\")
+        t2_lines.append(f"{ds_name} & {dom} & {ncv_str} & {dr_str} & " + " & ".join(cells) + r" \\")
     t2_lines.append(r"\midrule")
-    sig_row = [f"{int((piv_p_raw[mk] < 0.05).sum())}/10" for mk, _ in m_cols]
-    med_row = [f"{float(piv_p[mk].median()):.3f}" for mk, _ in m_cols]
-    mean_row = [f"{float(piv_p[mk].mean()):.3f}" for mk, _ in m_cols]
-    t2_lines.append(r"Sig.\ ($p{<}0.05$) & --- & --- & " + " & ".join(sig_row) + r" \\")
-    t2_lines.append(r"Median & --- & --- & " + " & ".join(med_row) + r" \\")
-    t2_lines.append(r"Mean & 3,113 / 1,235 & --- & " + " & ".join(mean_row) + r" \\")
+    mean_ari_vals = [float(piv_ari[mk].mean()) for mk, _ in m_cols]
+    mean_nmi_vals = [float(piv_nmi[mk].mean()) for mk, _ in m_cols]
+    mean_acc_vals = [float(piv_acc[mk].mean()) for mk, _ in m_cols]
+    mx_ari_m = max(mean_ari_vals)
+    mx_nmi_m = max(mean_nmi_vals)
+    mx_acc_m = max(mean_acc_vals)
+    t2_lines.append(f"Mean ARI & --- & {int(summary['n_samples'].sum()):,} tot. & --- & " + " & ".join(f"\\textbf{{{v:.3f}}}" if abs(v - mx_ari_m) < 5e-4 else f"{v:.3f}" for v in mean_ari_vals) + r" \\")
+    t2_lines.append(r"Mean NMI & --- & --- & --- & " + " & ".join(f"\\textbf{{{v:.3f}}}" if abs(v - mx_nmi_m) < 5e-4 else f"{v:.3f}" for v in mean_nmi_vals) + r" \\")
+    t2_lines.append(r"Mean ACC & --- & --- & --- & " + " & ".join(f"\\textbf{{{v:.3f}}}" if abs(v - mx_acc_m) < 5e-4 else f"{v:.3f}" for v in mean_acc_vals) + r" \\")
     t2_lines.extend([r"\bottomrule", r"\end{tabular}", r"\end{table*}"])
-    (TAB_DIR / "p2_stab2_tcga_cohorts.tex").write_text("\n".join(t2_lines) + "\n")
+    (TAB_DIR / "p2_stab2_multiview_datasets.tex").write_text("\n".join(t2_lines) + "\n")
 
     # Table S-III: Paired Wilcoxon & BH-FDR Ledger across 1,560-run stress
     comb_s = pd.concat([stress, stress3], ignore_index=True)
-    comb_s = comb_s[~comb_s["method"].str.startswith("OpenLoop_")].copy()
-    ref_m = "CL-VSSC (Null-SNR PI)"
-    comps = [
-        ("CL-VSSC (No-DZ PI)", "CL-VSSC (Smooth PI)"),
+    all_methods = [
+        ("CL-VSSC (Smooth PI)", "CL-VSSC (Smooth PI)"),
+        ("CL-VSSC (Null-SNR PI)", "CL-VSSC (Null-SNR PI)"),
         ("CL-VSSC (DZ-PI)", "CL-VSSC (DZ-PI)"),
         ("CL-VSSC (w/o Feedback)", "CL-VSSC (w/o FB)"),
         ("SNF", "SNF"),
@@ -1452,50 +1500,46 @@ def write_p2_supplementary_tables(
         ("Attention-MOAE", "Attention-MOAE"),
         ("Subtype-GAN", "Subtype-GAN"),
     ]
-    slices = [
-        ("s4", None, [4.0]),
-        ("s24", None, [2.0, 4.0]),
-        ("sall", None, [0.5, 1.0, 2.0, 4.0]),
-        ("sec4", ["mRNA", "miRNA"], [4.0]),
-    ]
-    stats_out: Dict[str, Dict[str, tuple]] = {}
-    for skey, mods, sigs in slices:
+
+    def _paired_bh(sigs: list, ref_col: str, val_col: str) -> dict:
         sub = comb_s[comb_s["noise_sigma"].isin(sigs)]
-        if mods is not None:
-            sub = sub[sub["modality"].isin(mods)]
-        piv = sub.pivot_table(index=["cohort", "modality", "noise_sigma", "seed"], columns="method", values="clean_retention_ari")
-        pvals = []
-        tmp = []
-        for mk, _ in comps:
-            diff = (piv[ref_m] - piv[mk]).dropna()
+        piv = sub.pivot_table(index=["dataset", "slot", "noise_sigma", "seed"], columns="method", values=val_col)
+        others = [mk for mk, _ in all_methods if mk != ref_col]
+        pvals, tmp = [], []
+        for mk in others:
+            diff = (piv[ref_col] - piv[mk]).dropna()
             _, pv = wilcoxon(diff, alternative="greater")
             pvals.append(float(pv))
             tmp.append((mk, float(diff.mean()), int((diff > 1e-9).sum()), len(diff), float(pv)))
         qvals = _bh_fdr(pvals)
-        stats_out[skey] = {mk: (dm, wins, tot, pv, qv) for (mk, dm, wins, tot, pv), qv in zip(tmp, qvals)}
+        return {mk: (dm, wins, tot, pv, qv) for (mk, dm, wins, tot, pv), qv in zip(tmp, qvals)}
+
+    ns_s4 = _paired_bh([4.0], "CL-VSSC (Null-SNR PI)", "clean_retention_ari")
+    ns_s24 = _paired_bh([2.0, 4.0], "CL-VSSC (Null-SNR PI)", "clean_retention_ari")
+    ns_sall = _paired_bh([0.5, 1.0, 2.0, 4.0], "CL-VSSC (Null-SNR PI)", "clean_retention_ari")
+    dz_s4 = _paired_bh([4.0], "CL-VSSC (DZ-PI)", "gt_ari")
+    dz_sall = _paired_bh([0.5, 1.0, 2.0, 4.0], "CL-VSSC (DZ-PI)", "gt_ari")
 
     t3_lines = [
         r"\begin{table*}[t]",
         r"\centering",
-        r"\caption{Complete Paired One-Sided Wilcoxon Signed-Rank $p$ and BH-FDR $q$ Comparison of Null-SNR PI Fault Retention ARI Across Stress Slices}",
+        r"\caption{Complete Paired One-Sided Wilcoxon Signed-Rank $p$ and BH-FDR $q$ Ledger Across 1,560 Cross-View Stress Runs (Null-SNR PI Retention ARI and DZ-PI External GT ARI)}",
         r"\label{tab:p2_stab3}",
         r"\scriptsize",
         r"\renewcommand{\arraystretch}{1.14}",
-        r"\setlength{\tabcolsep}{2.2pt}",
+        r"\setlength{\tabcolsep}{2.1pt}",
         r"\begin{tabular}{lccccc}",
         r"\toprule",
-        r"Method (vs.\ Null-SNR) & \shortstack{$\sigma{=}4.0$ ($n{=}36$)\\$\Delta\mathrm{ARI}$ / W--T} & \shortstack{$\sigma{=}4.0$ ($n{=}36$)\\Wilcoxon $p$ / BH $q$} & \shortstack{$\sigma{\in}\{2,4\}$ ($n{=}72$)\\$\Delta\mathrm{ARI}$ / BH $q$} & \shortstack{All $\sigma{>}0$ ($n{=}144$)\\$\Delta\mathrm{ARI}$ / BH $q$} & \shortstack{mRNA+miRNA ($n{=}24$)\\$\Delta\mathrm{ARI}$ / BH $q$} \\",
+        r"Competitor & \shortstack{Null-SNR Ret.\ $\sigma{=}4$\\($n{=}36$, $\Delta$ARI / W--T)} & \shortstack{Null-SNR Ret.\ $\sigma{\in}\{2,4\}$\\($n{=}72$, $\Delta$ARI / BH $q$)} & \shortstack{Null-SNR Ret.\ All $\sigma{>}0$\\($n{=}144$, $\Delta$ARI / BH $q$)} & \shortstack{DZ-PI GT $\sigma{=}4$\\($n{=}36$, $\Delta$GT / BH $q$)} & \shortstack{DZ-PI GT All $\sigma{>}0$\\($n{=}144$, $\Delta$GT / BH $q$)} \\",
         r"\midrule",
     ]
-    for mk, lbl in comps:
-        d4, w4, n4, p4, q4 = stats_out["s4"][mk]
-        d24, _, _, _, q24 = stats_out["s24"][mk]
-        dall, _, _, _, qall = stats_out["sall"][mk]
-        dsec, _, _, _, qsec = stats_out["sec4"][mk]
-        t3_lines.append(
-            f"{lbl} & ${d4:+.3f}$ ({w4}/{n4}) & {_fmt_q(p4)} / {_fmt_q(q4)} & "
-            f"${d24:+.3f}$ / {_fmt_q(q24)} & ${dall:+.3f}$ / {_fmt_q(qall)} & ${dsec:+.3f}$ / {_fmt_q(qsec)} \\\\"
-        )
+    for mk, lbl in all_methods:
+        c1 = "---" if mk == "CL-VSSC (Null-SNR PI)" else f"${ns_s4[mk][0]:+.3f}$ ({ns_s4[mk][1]}/{ns_s4[mk][2]})"
+        c2 = "---" if mk == "CL-VSSC (Null-SNR PI)" else f"${ns_s24[mk][0]:+.3f}$ / {_fmt_q(ns_s24[mk][4])}"
+        c3 = "---" if mk == "CL-VSSC (Null-SNR PI)" else f"${ns_sall[mk][0]:+.3f}$ / {_fmt_q(ns_sall[mk][4])}"
+        c4 = "---" if mk == "CL-VSSC (DZ-PI)" else f"${dz_s4[mk][0]:+.3f}$ / {_fmt_q(dz_s4[mk][4])}"
+        c5 = "---" if mk == "CL-VSSC (DZ-PI)" else f"${dz_sall[mk][0]:+.3f}$ / {_fmt_q(dz_sall[mk][4])}"
+        t3_lines.append(f"{lbl} & {c1} & {c2} & {c3} & {c4} & {c5} \\\\")
     t3_lines.extend([r"\bottomrule", r"\end{tabular}", r"\end{table*}"])
     (TAB_DIR / "p2_stab3_wilcoxon_ledger.tex").write_text("\n".join(t3_lines) + "\n")
 
@@ -1575,7 +1619,7 @@ def make_graphical_abstract(
     draw_arrow(ax_diag, 15.5, 22.3, 15.5, 32.7, label=r"$w(t)$", lx=10.5, ly=27.6, color="#CC79A7")
     draw_arrow(ax_diag, 34.0, 22.3, 44.0, 32.7, label=r"$w, W_{\mathrm{loc}}$", lx=45.0, ly=26.5, color="#CC79A7")
 
-    # Top-right: 1,560-run TCGA sigma=4.0 fault weight suppression
+    # Top-right: 1,560-run multi-view sigma=4.0 fault weight suppression
     ax_bar = fig.add_subplot(gs[0, 1])
     comb_s = pd.concat([stress, stress3], ignore_index=True)
     s4 = comb_s[comb_s["noise_sigma"] == 4.0].groupby("method")["w_corrupted"].mean()
@@ -1584,7 +1628,7 @@ def make_graphical_abstract(
         ("Seurat-WNN", float(s4["Seurat-WNN"]), "#8C564B"),
         ("MCGC", float(s4["MCGC"]), "#E69F00"),
         ("DZ-PI", float(s4["CL-VSSC (DZ-PI)"]), "#009E73"),
-        ("Smooth PI", float(s4["CL-VSSC (No-DZ PI)"]), "#0072B2"),
+        ("Smooth PI", float(s4["CL-VSSC (Smooth PI)"]), "#0072B2"),
         ("Null-SNR PI", float(s4["CL-VSSC (Null-SNR PI)"]), "#9E0142"),
     ]
     y_pos = np.arange(len(bars))
@@ -1592,9 +1636,9 @@ def make_graphical_abstract(
     ax_bar.set_yticks(y_pos)
     ax_bar.set_yticklabels([b[0] for b in bars], fontsize=7.2)
     ax_bar.invert_yaxis()
-    ax_bar.set_xlim(0, 0.39)
-    ax_bar.set_xlabel(r"Corrupted modality weight $w_{\mathrm{corr}}$ at $\sigma=4.0$ ($60\%$ drop)", fontsize=7.6)
-    ax_bar.set_title(r"1,560-Run Sensor Rejection ($q=1.46\times 10^{-11}$)", fontsize=8.8, fontweight="bold")
+    ax_bar.set_xlim(0, 0.34)
+    ax_bar.set_xlabel(r"Corrupted view weight $w_{\mathrm{corr}}$ at $\sigma=4.0$ ($60\%$ drop)", fontsize=7.6)
+    ax_bar.set_title(r"1,560-Run Multi-View Rejection ($q=1.46\times 10^{-11}$)", fontsize=8.8, fontweight="bold")
     for idx, (_, val, _) in enumerate(bars):
         ax_bar.text(val + 0.006, idx, f"{val:.3f}", va="center", fontsize=7.0, fontweight="bold" if idx >= 4 else "normal")
     ax_bar.grid(axis="x", alpha=0.2, ls=":")
@@ -1628,8 +1672,8 @@ def main() -> None:
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     TAB_DIR.mkdir(parents=True, exist_ok=True)
     SUB_DIR.mkdir(parents=True, exist_ok=True)
-    summary = pd.read_csv(RES2_DIR / "cohort_summary_v2.csv")
-    bench = pd.read_csv(RES2_DIR / "tcga_benchmark_v2.csv")
+    summary = pd.read_csv(RES2_DIR / "dataset_summary_v2.csv")
+    bench = pd.read_csv(RES2_DIR / "multiview_benchmark_v2.csv")
     ksens = pd.read_csv(RES2_DIR / "k_sensitivity_v2.csv")
     stress = pd.read_csv(RES2_DIR / "fault_tolerance_v2.csv")
     traj = json.loads((RES2_DIR / "diagnostics_trajectories_v2.json").read_text())
@@ -1637,7 +1681,7 @@ def main() -> None:
     sc_fault = pd.read_csv(RES2_DIR / "sc_fault_v2.csv")
     scale = pd.read_csv(RES2_DIR / "scalability_v2.csv")
 
-    tcga3 = pd.read_csv(RES3_DIR / "tcga_null_snr_v3.csv")
+    bm3 = pd.read_csv(RES3_DIR / "multiview_null_snr_v3.csv")
     ksens3 = pd.read_csv(RES3_DIR / "k_sens_null_snr_v3.csv")
     stress3 = pd.read_csv(RES3_DIR / "fault_null_snr_v3.csv")
     traj3 = json.loads((RES3_DIR / "traj_null_snr_v3.json").read_text())
@@ -1665,10 +1709,10 @@ def main() -> None:
     make_p2_fig5_sensitivity(sens_pi, sens_mu, sens_anc)
     make_p2_fig6_stability_phase_200k(phase_df, phase_trajs, scale_v4, heal_df, heal_trajs, v4_env)
     make_p2_sfig1_tightness(p1_df, p23_df)
-    write_p2_tab1_controller_ablation(bench, ksens, stress, traj, tcga3, ksens3, stress3, traj3)
+    write_p2_tab1_controller_ablation(bench, ksens, stress, traj, bm3, ksens3, stress3, traj3)
     write_p2_tab2_fault_stress(stress, stress3)
     write_p2_tab3_singlecell(sc_bench, sc_fault, scale, sc_bench3, sc_fault3, sc_scale3)
-    write_p2_supplementary_tables(summary, bench, stress, tcga3, stress3, sc_bench, sc_fault, sc_bench3, sc_fault3)
+    write_p2_supplementary_tables(summary, bench, stress, bm3, stress3, sc_bench, sc_fault, sc_bench3, sc_fault3)
     write_p2_stab5_tightness_sc_stats(p1_df, p23_df, sc_stats)
     make_graphical_abstract(stress, stress3, heal_df, heal_trajs, v4_env)
     print("Generated Paper 2 assets:", len(list(FIG_DIR.glob("*.pdf"))), "figs,", len(list(TAB_DIR.glob("*.tex"))), "tabs + Graphical Abstract")

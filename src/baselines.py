@@ -1,9 +1,8 @@
-"""Baselines, deep multi-omics models, partial/scalable benchmarks, and evaluation metrics."""
+"""Baselines, deep multi-view models, partial/scalable benchmarks, and evaluation metrics."""
 from __future__ import annotations
 
 from typing import Dict, List, Optional, Tuple
 import numpy as np
-import pandas as pd
 import torch
 import torch.nn as nn
 import torch.nn.functional as F_nn
@@ -11,10 +10,6 @@ from scipy.optimize import linear_sum_assignment
 from sklearn.cluster import KMeans, MiniBatchKMeans
 from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score, silhouette_score
 from sklearn.mixture import GaussianMixture
-try:
-    from lifelines.statistics import multivariate_logrank_test
-except ImportError:  # pragma: no cover - optional for survival-free GPU benchmarks
-    multivariate_logrank_test = None
 
 from cl_vssc import (
     bipartite_spectral_eigendecomposition,
@@ -218,7 +213,7 @@ def run_nemo(
 
 
 @torch.no_grad()
-def run_openloop_mavs(
+def run_openloop_sep(
     views: List[np.ndarray],
     n_clusters: int,
     shared_dim: int = 24,
@@ -351,7 +346,7 @@ def run_subtype_gan(
     seed: int = 42,
     device: Optional[str] = None,
 ) -> Dict[str, object]:
-    """Adversarial multi-omics autoencoder baseline inspired by Subtype-GAN (Yang et al., 2021)."""
+    """Adversarial autoencoder baseline inspired by Subtype-GAN (Yang et al., 2021)."""
     dev = get_device(device)
     torch.manual_seed(seed)
     np.random.seed(seed)
@@ -452,7 +447,7 @@ def run_attention_moae(
     seed: int = 42,
     device: Optional[str] = None,
 ) -> Dict[str, object]:
-    """Attention-gated multi-omics autoencoder baseline inspired by MOMA (Moon & Lee, 2022)."""
+    """Attention-gated autoencoder baseline inspired by MOMA (Moon & Lee, 2022)."""
     dev = get_device(device)
     torch.manual_seed(seed)
     np.random.seed(seed)
@@ -644,97 +639,12 @@ def corrupt_view(
     return out
 
 
-def _logrank_stat_batch(
-    obs_minus_exp_vec: np.ndarray,
-    diag_w: np.ndarray,
-    R_scaled: np.ndarray,
-    G_batch: np.ndarray,
-) -> np.ndarray:
-    """Compute exact multivariate log-rank chi-square statistics for a batch of one-hot label matrices."""
-    B, n, K = G_batch.shape
-    Z = np.einsum("n,bnk->bk", obs_minus_exp_vec, G_batch)
-    diag_val = np.einsum("n,bnk->bk", diag_w, G_batch)
-    U = np.einsum("mn,bnk->bmk", R_scaled, G_batch)
-    off = np.einsum("bmk,bml->bkl", U, U)
-    V = -off
-    idx = np.arange(K)
-    V[:, idx, idx] += diag_val
-
-    Z_red = Z[:, :-1]
-    V_red = V[:, :-1, :-1]
-    stats = np.zeros(B, dtype=np.float64)
-    try:
-        sol = np.linalg.solve(V_red, Z_red[..., None])[..., 0]
-        stats = np.sum(Z_red * sol, axis=1)
-    except np.linalg.LinAlgError:
-        for b in range(B):
-            try:
-                stats[b] = float(Z_red[b] @ np.linalg.pinv(V_red[b]) @ Z_red[b])
-            except Exception:
-                stats[b] = 0.0
-    return np.nan_to_num(stats, nan=0.0, posinf=0.0, neginf=0.0)
-
-
-def permutation_logrank_p(
-    times: np.ndarray,
-    events: np.ndarray,
-    labels: np.ndarray,
-    n_perm: int = 5000,
-    seed: int = 42,
-) -> Tuple[float, float]:
-    """Empirical exact permutation log-rank test (Rappoport & Shamir, NAR 2018)."""
-    times = np.asarray(times, dtype=np.float64)
-    events = np.asarray(events, dtype=np.float64)
-    labels = np.asarray(labels)
-    valid = np.isfinite(times) & np.isfinite(events) & (times > 0)
-    times, events, labels = times[valid], events[valid], labels[valid]
-    _, inv = np.unique(labels, return_inverse=True)
-    K = int(inv.max()) + 1 if len(inv) > 0 else 0
-    t_ev = np.unique(times[events > 0.5])
-    if K < 2 or len(t_ev) == 0:
-        return 0.0, 1.0
-
-    R = (times[None, :] >= t_ev[:, None]).astype(np.float64)
-    N_m = np.maximum(R.sum(axis=1), 1e-12)
-    O_m = np.array([events[times == t].sum() for t in t_ev], dtype=np.float64)
-    factor_m = np.where(N_m > 1.0, O_m * (N_m - O_m) / np.maximum(N_m - 1.0, 1.0), 0.0)
-
-    obs_minus_exp_vec = events - ((O_m / N_m) @ R)
-    diag_w = (factor_m / N_m) @ R
-    R_scaled = (np.sqrt(np.maximum(factor_m, 0.0)) / N_m)[:, None] * R
-
-    n = len(times)
-    G_obs = np.zeros((1, n, K), dtype=np.float64)
-    G_obs[0, np.arange(n), inv] = 1.0
-    T_obs = float(_logrank_stat_batch(obs_minus_exp_vec, diag_w, R_scaled, G_obs)[0])
-
-    rng = np.random.default_rng(seed)
-    G_perm_base = G_obs[0]
-    ge_count = 0
-    batch_size = 500
-    done = 0
-    while done < n_perm:
-        bs = min(batch_size, n_perm - done)
-        perms = np.argsort(rng.random((bs, n)), axis=1)
-        G_batch = G_perm_base[perms]
-        T_perm = _logrank_stat_batch(obs_minus_exp_vec, diag_w, R_scaled, G_batch)
-        ge_count += int(np.sum(T_perm >= T_obs - 1e-12))
-        done += bs
-
-    perm_p = float((1 + ge_count) / (1 + n_perm))
-    return T_obs, perm_p
-
-
 def evaluate_clustering(
     labels: np.ndarray,
     true_labels: Optional[np.ndarray] = None,
-    survival_df: Optional[pd.DataFrame] = None,
     embedding: Optional[np.ndarray] = None,
-    compute_perm: bool = False,
-    n_perm: int = 5000,
-    perm_seed: int = 42,
 ) -> Dict[str, float]:
-    """Compute survival log-rank, permutation p-value, silhouette, ARI/NMI/ACC, and cluster balance."""
+    """Compute external clustering quality (ARI, NMI, ACC), Silhouette, and cluster balance."""
     labels = np.asarray(labels)
     _, counts = np.unique(labels, return_counts=True)
     res: Dict[str, float] = {
@@ -749,36 +659,4 @@ def evaluate_clustering(
         res["ari"] = float(adjusted_rand_score(true_labels, labels))
         res["nmi"] = float(normalized_mutual_info_score(true_labels, labels))
         res["acc"] = clustering_acc(true_labels, labels)
-    if survival_df is not None and len(counts) > 1:
-        df = survival_df.copy()
-        df["cluster"] = labels
-        df = df.dropna(subset=["time", "event"])
-        df = df[df["time"] > 0]
-        if df["cluster"].nunique() > 1:
-            lr = multivariate_logrank_test(df["time"], df["cluster"], df["event"])
-            p = max(float(lr.p_value), 1e-300)
-            res["logrank_p"] = float(lr.p_value)
-            res["neg_log10_p"] = float(-np.log10(p))
-            if compute_perm:
-                _, perm_p = permutation_logrank_p(
-                    df["time"].to_numpy(),
-                    df["event"].to_numpy(),
-                    df["cluster"].to_numpy(),
-                    n_perm=n_perm,
-                    seed=perm_seed,
-                )
-                res["perm_p"] = perm_p
-                res["neg_log10_perm_p"] = float(-np.log10(max(perm_p, 1e-12)))
-        else:
-            res["logrank_p"] = 1.0
-            res["neg_log10_p"] = 0.0
-            if compute_perm:
-                res["perm_p"] = 1.0
-                res["neg_log10_perm_p"] = 0.0
-    elif survival_df is not None:
-        res["logrank_p"] = 1.0
-        res["neg_log10_p"] = 0.0
-        if compute_perm:
-            res["perm_p"] = 1.0
-            res["neg_log10_perm_p"] = 0.0
     return res

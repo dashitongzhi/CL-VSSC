@@ -27,8 +27,8 @@ def sha256(path: Path) -> str:
 
 def main() -> None:
     req_v2 = [
-        "cohort_summary_v2.csv",
-        "tcga_benchmark_v2.csv",
+        "dataset_summary_v2.csv",
+        "multiview_benchmark_v2.csv",
         "k_sensitivity_v2.csv",
         "fault_tolerance_v2.csv",
         "diagnostics_trajectories_v2.json",
@@ -42,7 +42,7 @@ def main() -> None:
         assert p.is_file() and p.stat().st_size > 0, f"Missing/empty v2 result: {p}"
 
     req_v3 = [
-        "tcga_null_snr_v3.csv",
+        "multiview_null_snr_v3.csv",
         "traj_null_snr_v3.json",
         "k_sens_null_snr_v3.csv",
         "fault_null_snr_v3.csv",
@@ -94,7 +94,7 @@ def main() -> None:
         "p2_tab2_fault_stress.tex",
         "p2_tab3_singlecell.tex",
         "p2_stab1_notation_complexity.tex",
-        "p2_stab2_tcga_cohorts.tex",
+        "p2_stab2_multiview_datasets.tex",
         "p2_stab3_wilcoxon_ledger.tex",
         "p2_stab4_cite_bidirectional.tex",
         "p2_stab5_tightness_sc_stats.tex",
@@ -181,13 +181,13 @@ def main() -> None:
         ]:
             assert bad not in slog, f"Found {bad!r} in {sub_log}"
 
-    summary = pd.read_csv(RES2_DIR / "cohort_summary_v2.csv")
-    bench = pd.read_csv(RES2_DIR / "tcga_benchmark_v2.csv")
+    summary = pd.read_csv(RES2_DIR / "dataset_summary_v2.csv")
+    bench = pd.read_csv(RES2_DIR / "multiview_benchmark_v2.csv")
     stress = pd.read_csv(RES2_DIR / "fault_tolerance_v2.csv")
     sc_fault = pd.read_csv(RES2_DIR / "sc_fault_v2.csv")
     scale = pd.read_csv(RES2_DIR / "scalability_v2.csv")
 
-    tcga3 = pd.read_csv(RES3_DIR / "tcga_null_snr_v3.csv")
+    bm3 = pd.read_csv(RES3_DIR / "multiview_null_snr_v3.csv")
     f3 = pd.read_csv(RES3_DIR / "fault_null_snr_v3.csv")
     sc3 = pd.read_csv(RES3_DIR / "sc_local_pi_v3.csv")
     sc3_scale = pd.read_csv(RES3_DIR / "sc_scale_local_pi_v3.csv")
@@ -199,53 +199,64 @@ def main() -> None:
     heal4 = pd.read_csv(RES4_DIR / "fault_self_healing_200k_v4.csv")
     env4 = json.loads((RES4_DIR / "v4_env.json").read_text())
 
-    assert f"{int(summary['n_samples'].sum()):,}" == "3,113"
-    assert f"{int(summary['n_events'].sum()):,}" == "1,235"
+    assert len(summary) == 8, f"Expected 8 multi-view datasets, got {len(summary)}"
+    assert f"{int(summary['n_samples'].sum()):,}" == "8,201"
 
     comb_fault = pd.concat([stress, f3], ignore_index=True)
-    non_mavs_fault = comb_fault[comb_fault["method"] != "OpenLoop_MAVS"]
-    assert f"{len(non_mavs_fault):,}" == "1,560"
+    assert f"{len(comb_fault):,}" == "1,560"
+    assert not any(str(m).startswith("OpenLoop_") for m in comb_fault["method"].unique())
 
-    cl = bench[bench["method"] == "CL-VSSC (No-DZ PI)"]
-    assert f"{cl['neg_log10_perm_p'].median():.3f}" == "1.248"
-    assert f"{cl['silhouette'].mean():.3f}" == "0.509"
+    comb_clean = pd.concat([bench, bm3], ignore_index=True).groupby("method")[["ari", "nmi", "acc", "silhouette"]].mean()
+    assert f"{comb_clean.loc['CL-VSSC (DZ-PI)', 'ari']:.3f}" == "0.494"
+    assert f"{comb_clean.loc['CL-VSSC (DZ-PI)', 'nmi']:.3f}" == "0.609"
+    assert f"{comb_clean.loc['CL-VSSC (DZ-PI)', 'silhouette']:.3f}" == "0.573"
+    assert f"{comb_clean.loc['CL-VSSC (Smooth PI)', 'ari']:.3f}" == "0.484"
+    assert f"{comb_clean.loc['CL-VSSC (Smooth PI)', 'silhouette']:.3f}" == "0.559"
+    assert f"{comb_clean.loc['CL-VSSC (Null-SNR PI)', 'ari']:.3f}" == "0.470"
+    assert f"{comb_clean.loc['NEMO', 'ari']:.3f}" == "0.502"
+    assert f"{comb_clean.loc['NEMO', 'acc']:.3f}" == "0.673"
+    assert f"{comb_clean.loc['CL-VSSC (w/o SpecCtrl)', 'silhouette']:.3f}" == "0.529"
 
-    s4 = stress[stress["noise_sigma"] == 4.0].groupby("method")[["clean_retention_ari", "w_corrupted"]].mean()
-    assert f"{s4.loc['CL-VSSC (No-DZ PI)', 'w_corrupted']:.3f}" == "0.012"
-    assert f"{s4.loc['CL-VSSC (No-DZ PI)', 'clean_retention_ari']:.3f}" == "0.484"
-    assert f"{s4.loc['MCGC', 'w_corrupted']:.3f}" == "0.190"
-    assert f"{s4.loc['Seurat-WNN', 'w_corrupted']:.3f}" == "0.264"
-    assert f"{s4.loc['Attention-MOAE', 'w_corrupted']:.3f}" == "0.306"
+    s4 = comb_fault[comb_fault["noise_sigma"] == 4.0].groupby("method")[["clean_retention_ari", "gt_ari", "w_corrupted"]].mean()
+    assert f"{s4.loc['CL-VSSC (Smooth PI)', 'w_corrupted']:.3f}" == "0.020"
+    assert f"{s4.loc['CL-VSSC (Null-SNR PI)', 'w_corrupted']:.3f}" == "0.009"
+    assert f"{s4.loc['CL-VSSC (DZ-PI)', 'w_corrupted']:.3f}" == "0.044"
+    assert f"{s4.loc['CL-VSSC (DZ-PI)', 'gt_ari']:.3f}" == "0.544"
+    assert f"{s4.loc['CL-VSSC (Null-SNR PI)', 'clean_retention_ari']:.3f}" == "0.806"
+    assert f"{s4.loc['MCGC', 'w_corrupted']:.3f}" == "0.195"
+    assert f"{s4.loc['MCGC', 'clean_retention_ari']:.3f}" == "0.842"
+    assert f"{s4.loc['MCGC', 'gt_ari']:.3f}" == "0.490"
+    assert f"{s4.loc['Seurat-WNN', 'w_corrupted']:.3f}" == "0.236"
+    assert f"{s4.loc['Attention-MOAE', 'w_corrupted']:.3f}" == "0.247"
+    assert f"{s4.loc['CL-VSSC (w/o Feedback)', 'w_corrupted']:.3f}" == "0.279"
 
-    assert f"{tcga3['silhouette'].mean():.3f}" == "0.516"
-    assert f"{tcga3['neg_log10_perm_p'].median():.3f}" == "0.882"
-    f3_s4 = f3[f3["noise_sigma"] == 4.0]
-    assert f"{f3_s4['clean_retention_ari'].mean():.3f}" == "0.587"
-    assert f"{f3_s4['w_corrupted'].mean():.3f}" == "0.002"
-    f3_mod = f3_s4.groupby("modality")["clean_retention_ari"].mean()
-    assert f"{f3_mod.loc['miRNA']:.3f}" == "0.949"
-    assert f"{f3_mod.loc['mRNA']:.3f}" == "0.643"
+    def _bh_max(pvals):
+        arr = np.asarray(pvals, dtype=float)
+        ord_idx = np.argsort(arr)
+        q = np.empty(len(arr))
+        prev = 1.0
+        for r_i in range(len(arr) - 1, -1, -1):
+            idx = int(ord_idx[r_i])
+            prev = min(prev, arr[idx] * len(arr) / (r_i + 1))
+            q[idx] = prev
+        return float(q.max())
 
-    # Paired Wilcoxon + BH-FDR verification (n=36 at sigma=4.0; n=24 for mRNA+miRNA)
-    s4_all = non_mavs_fault[non_mavs_fault["noise_sigma"] == 4.0]
-    piv_w4 = s4_all.pivot_table(index=["cohort", "modality", "seed"], columns="method", values="w_corrupted")
-    for w_ref in ("CL-VSSC (No-DZ PI)", "CL-VSSC (Null-SNR PI)"):
+    # Paired Wilcoxon + BH-FDR verification (n=36 at sigma=4.0; n=72 at sigma in {2,4})
+    s4_all = comb_fault[comb_fault["noise_sigma"] == 4.0]
+    piv_w4 = s4_all.pivot_table(index=["dataset", "slot", "seed"], columns="method", values="w_corrupted")
+    for w_ref in ("CL-VSSC (Smooth PI)", "CL-VSSC (Null-SNR PI)"):
         w_others = [m for m in ("CL-VSSC (DZ-PI)", "CL-VSSC (w/o Feedback)", "MCGC", "Seurat-WNN", "Attention-MOAE") if m != w_ref]
         pw = [float(wilcoxon((piv_w4[m] - piv_w4[w_ref]).dropna(), alternative="greater")[1]) for m in w_others]
         assert all(p < 2e-11 for p in pw), f"Expected q=1.46e-11 weight suppression, got {pw}"
 
-    sec_s4 = s4_all[s4_all["modality"].isin(["mRNA", "miRNA"])]
-    piv_sec = sec_s4.pivot_table(index=["cohort", "modality", "seed"], columns="method", values="clean_retention_ari")
-    assert f"{piv_sec['CL-VSSC (Null-SNR PI)'].mean():.3f}" == "0.796"
-    p_sec = [float(wilcoxon((piv_sec["CL-VSSC (Null-SNR PI)"] - piv_sec[m]).dropna(), alternative="greater")[1]) for m in piv_sec.columns if m != "CL-VSSC (Null-SNR PI)"]
-    order_sec = np.argsort(p_sec)
-    q_sec = np.empty(len(p_sec))
-    prev = 1.0
-    for r_i in range(len(p_sec) - 1, -1, -1):
-        idx = int(order_sec[r_i])
-        prev = min(prev, p_sec[idx] * len(p_sec) / (r_i + 1))
-        q_sec[idx] = prev
-    assert float(q_sec.max()) <= 6.5e-4, f"Expected mRNA+miRNA BH-FDR q<=6.19e-4, got {q_sec.max()}"
+    piv_gt4 = s4_all.pivot_table(index=["dataset", "slot", "seed"], columns="method", values="gt_ari")
+    p_gt4 = [float(wilcoxon((piv_gt4["CL-VSSC (DZ-PI)"] - piv_gt4[m]).dropna(), alternative="greater")[1]) for m in piv_gt4.columns if m != "CL-VSSC (DZ-PI)"]
+    assert _bh_max(p_gt4) <= 0.015, f"Expected DZ-PI GT ARI sigma=4 q<=0.015, got {_bh_max(p_gt4)}"
+
+    s24_all = comb_fault[comb_fault["noise_sigma"].isin([2.0, 4.0])]
+    piv_gt24 = s24_all.pivot_table(index=["dataset", "slot", "noise_sigma", "seed"], columns="method", values="gt_ari")
+    p_gt24 = [float(wilcoxon((piv_gt24["CL-VSSC (DZ-PI)"] - piv_gt24[m]).dropna(), alternative="greater")[1]) for m in piv_gt24.columns if m != "CL-VSSC (DZ-PI)"]
+    assert _bh_max(p_gt24) <= 2.5e-4, f"Expected DZ-PI GT ARI pooled sigma in {{2,4}} q<=2.5e-4, got {_bh_max(p_gt24)}"
 
     sc_bench2 = pd.read_csv(RES2_DIR / "singlecell_benchmark_v2.csv")
     sc_comb = pd.concat([sc_bench2, sc3], ignore_index=True)
@@ -276,10 +287,12 @@ def main() -> None:
     loc90 = sc3_scale[(sc3_scale["n_cells"] == 90261) & (sc3_scale["method"] == "CL-VSSC-Anchor (Local PI)")].iloc[0]
     assert f"{loc90['runtime_sec']:.2f}" == "21.71"
 
-    bic_mu0, bic_mu24 = sens_mu[(sens_mu["cohort"] == "BIC") & (sens_mu["mu_max"].isin([0.0, 0.24]))].sort_values("mu_max")["silhouette"].to_numpy()
-    assert f"{bic_mu0:.4f}" == "0.4386" and f"{bic_mu24:.4f}" == "0.4765"
-    kirc_fmax = sens_pi[sens_pi["cohort"] == "KIRC"]["fault_ari"].max()
-    assert f"{kirc_fmax:.3f}" == "0.990"
+    bbc_mu0, bbc_mu24 = sens_mu[(sens_mu["dataset"] == "BBC4view") & (sens_mu["mu_max"].isin([0.0, 0.24]))].sort_values("mu_max")["silhouette"].to_numpy()
+    assert f"{bbc_mu0:.4f}" == "0.4903" and f"{bbc_mu24:.4f}" == "0.5239"
+    msrc_mu0, msrc_mu24 = sens_mu[(sens_mu["dataset"] == "MSRC-v1") & (sens_mu["mu_max"].isin([0.0, 0.24]))].sort_values("mu_max")["silhouette"].to_numpy()
+    assert f"{msrc_mu0:.4f}" == "0.4485" and f"{msrc_mu24:.4f}" == "0.4819"
+    assert f"{sens_pi[sens_pi['dataset'] == 'BBC4view']['fault_retention_ari'].max():.3f}" == "0.865"
+    assert f"{sens_pi[sens_pi['dataset'] == 'MSRC-v1']['fault_retention_ari'].max():.3f}" == "0.916"
 
     assert len(phase4) == 536, f"Expected 536 phase points, got {len(phase4)}"
     assert f"{env4['v42_summary']['scale_summary']['CL-VSSC-Anchor (Smooth PI)']['vram_power_alpha']:.4f}" == "0.9955"
@@ -298,22 +311,32 @@ def main() -> None:
 
     tex = (MS_DIR / "main.tex").read_text()
     expected_tokens = [
-        "3{,}113",
-        "1{,}235",
+        "8{,}201",
         "1{,}560",
-        "1.248",
-        "0.509",
-        "0.516",
-        "0.882",
-        "0.012",
-        "0.484",
-        "0.190",
-        "0.264",
-        "0.306",
-        "0.002",
-        "0.587",
-        "0.949",
-        "0.643",
+        "0.609",
+        "0.494",
+        "0.573",
+        "0.502",
+        "0.673",
+        "0.559",
+        "0.529",
+        "5.82\\times",
+        "0.009",
+        "0.020",
+        "0.195",
+        "0.236",
+        "0.247",
+        "0.279",
+        "0.544",
+        "0.539",
+        "0.543",
+        "0.842",
+        "0.810",
+        "0.806",
+        "1.46\\times 10^{-11}",
+        "2.31\\times 10^{-4}",
+        "5.73\\times 10^{-4}",
+        "8.95\\times 10^{-3}",
         "90{,}261",
         "16.57",
         "21.71",
@@ -321,9 +344,12 @@ def main() -> None:
         "0.222",
         "0.169",
         "0.223",
-        "0.4386",
-        "0.4765",
-        "0.990",
+        "0.4903",
+        "0.5239",
+        "0.4485",
+        "0.4819",
+        "0.865",
+        "0.916",
         "536",
         "0.9955",
         "300{,}000",
@@ -337,9 +363,6 @@ def main() -> None:
         "0.203",
         "0.136",
         "fig:p2_phase_200k",
-        "1.46\\times 10^{-11}",
-        "0.796",
-        "6.19\\times 10^{-4}",
         "0.032",
         "0.069",
         "0.060",
@@ -397,6 +420,7 @@ def main() -> None:
         "9.77\\times 10^{-4}",
         "p2_sfig1_iss_dk_tightness.pdf",
         "p2_stab5_tightness_sc_stats.tex",
+        "p2_stab2_multiview_datasets.tex",
     ]:
         assert stok in supp_tex, f"Verified rigor token {stok!r} missing from manuscript/supplementary.tex"
 
@@ -451,7 +475,15 @@ def main() -> None:
         MS_DIR / "supplementary.tex",
         MS_DIR / "references.bib",
         *(MS_DIR / "tables").glob("*.tex"),
-        ROOT / "src" / "make_assets.py",
+        *(p for p in (ROOT / "src").glob("*.py") if p.name != "verify_paper.py"),
+        ROOT / "tests" / "smoke_test.py",
+        ROOT / "colab_cl_vssc_benchmark.ipynb",
+        *RES2_DIR.glob("*.csv"),
+        *RES2_DIR.glob("*.json"),
+        *RES3_DIR.glob("*.csv"),
+        *RES3_DIR.glob("*.json"),
+        *RES4_DIR.glob("*.csv"),
+        *RES4_DIR.glob("*.json"),
         ROOT / "README.md",
         ROOT / "STUDY_GUIDE_CN.md",
         ROOT / "SUBMISSION_GUIDE.md",
@@ -466,12 +498,24 @@ def main() -> None:
         "companion paper",
         "companion manuscript",
         "starting from that stiefel core",
+        "tcga",
+        "lifelines",
+        "log-rank",
+        "logrank",
+        "survival",
+        "tcga_loader",
+        "p2_stab2_tcga_cohorts",
+        "rappoport2018multi",
+        "davidsonpilon2019lifelines",
     )
+    cohort_re = re.compile(r"\b(AML|BIC|COAD|GBM|KIRC|LIHC|LUSC|OV|SARC|SKCM)\b")
     for fp in leakage_guard_files:
-        low = fp.read_text().lower().replace("mavs-reliability-2026-11-05", "")
+        raw_txt = fp.read_text(errors="replace")
+        low = raw_txt.lower().replace("mavs-reliability-2026-11-05", "")
         assert "mavs" not in low and "liang2026" not in low, f"Unexpected MAVS reference in {fp}"
         for tok in forbidden_tokens:
-            assert tok not in low, f"Unexpected companion/MIVS token {tok!r} in {fp}"
+            assert tok not in low, f"Unexpected TCGA/companion token {tok!r} in {fp}"
+        assert not cohort_re.search(raw_txt), f"Unexpected TCGA cohort acronym in {fp}: {cohort_re.search(raw_txt).group(0)}"
 
     # Regression guards against resolved P0/P1 issues
     for rev_fp in [MS_DIR / "main.tex", MS_DIR / "supplementary.tex", ROOT / "README.md", ROOT / "SUBMISSION_GUIDE.md", ROOT / "STUDY_GUIDE_CN.md"]:
@@ -479,13 +523,14 @@ def main() -> None:
         assert "50/50 davis" not in rev_low and "50/50 exact" not in rev_low, f"Misleading 50/50 Davis-Kahan claim in {rev_fp}"
         assert "stratified sampling" not in rev_low, f"Inaccurate stratified sampling claim in {rev_fp}"
     assert "2\\sqrt{c}" not in tex and "2\\sqrt{c}" not in supp_tex, "Spurious 2*sqrt(c) factor still present"
-    for doc_fp in [ROOT / "README.md", ROOT / "SUBMISSION_GUIDE.md"]:
+    bad_local_prefixes = ("/" + "Users/", "Documents" + "/Research")
+    for doc_fp in [ROOT / "README.md", ROOT / "SUBMISSION_GUIDE.md", *(ROOT / "src").glob("*.py"), MS_DIR / "main.tex", MS_DIR / "supplementary.tex"]:
         doc_txt = doc_fp.read_text()
-        assert "/Users/" not in doc_txt and "Documents/Research" not in doc_txt, f"Hardcoded local path in {doc_fp}"
+        assert not any(tok in doc_txt for tok in bad_local_prefixes), f"Hardcoded local path in {doc_fp}"
 
     print(
         f"PAPER2_VERIFICATION_PASSED | PDF SHA-256={h1[:16]}... | "
-        "9 v2 + 11 v3 + 12 v4 files, 7 figs, 8 tabs, notebook AST, zero-warning logs, docs, standalone guard & zero-MAVS check, and CSV claims verified."
+        "9 v2 + 11 v3 + 12 v4 files, 7 figs, 8 tabs, notebook AST, zero-warning logs, docs, standalone guard, zero-TCGA & zero-MAVS check, and CSV claims verified."
     )
 
 

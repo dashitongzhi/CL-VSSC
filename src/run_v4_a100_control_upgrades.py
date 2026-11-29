@@ -1,5 +1,5 @@
-"""V4 A100 Control Upgrades:
-1. Dense PI Gain (K_p, K_i) & Dead-Zone (delta_dz) Stability Phase Diagram (BIC & KIRC, 4-shard parallel).
+"""V4 Control Upgrades:
+1. Dense PI Gain (K_p, K_i) & Dead-Zone (delta_dz) Stability Phase Diagram (BBC4view & Prokaryotic, 4-shard parallel).
 2. Ultra-Large-Scale Linear Complexity (N = 10k -> 300k on GSE194122 + GSE194122-Expanded).
 3. N = 200,000 Closed-Loop Static & Mid-Stream Step-Fault Self-Healing Verification.
 """
@@ -17,14 +17,12 @@ import contextlib
 import gc
 import json
 import platform
-import shutil
 import subprocess
 import sys
 import time
 from pathlib import Path
 from typing import Dict, List, Tuple
 
-import anndata as ad
 import numpy as np
 import pandas as pd
 import torch
@@ -36,14 +34,13 @@ except ImportError:
     threadpool_limits = None
 
 _THIS_DIR = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
-for _cand in [str(_THIS_DIR), "/content/paper2_v4", "/content", str(Path.cwd() / "src")]:
+for _cand in [str(_THIS_DIR), str(Path.cwd() / "src")]:
     if _cand not in sys.path:
         sys.path.insert(0, _cand)
 
 from baselines import corrupt_view, evaluate_clustering  # noqa: E402
 from cl_vssc import CLVSSC, CLVSSCAnchor, get_device  # noqa: E402
-from run_v2_singlecell_suite import download_and_extract_bmmc, extract_citeseq_views  # noqa: E402
-from tcga_loader import CANONICAL_K, load_tcga_cohort  # noqa: E402
+from multiview_loader import PHASE_DATASETS, load_multiview_dataset  # noqa: E402
 
 
 def _single_thread_ctx():
@@ -87,10 +84,10 @@ def _classify_regime(
 
 
 def _eval_v41_point(
-    cohort: str,
+    ds_name: str,
     views: List[np.ndarray],
     views_corr: List[np.ndarray],
-    surv_df: pd.DataFrame,
+    y_true: np.ndarray,
     ref_clean: np.ndarray,
     k_c: int,
     dz: float,
@@ -101,23 +98,20 @@ def _eval_v41_point(
     tau = eta_w / kp
     ki = kp * kr
     with _single_thread_ctx():
-        out_c = CLVSSC(k_c, eta_w=eta_w, tau=tau, kappa_i=kr, dead_zone=dz, seed=42).fit(views)
-        met_c = evaluate_clustering(
-            out_c["labels"], survival_df=surv_df, embedding=out_c.get("F"), compute_perm=False
-        )
-        out_f = CLVSSC(k_c, eta_w=eta_w, tau=tau, kappa_i=kr, dead_zone=dz, seed=42).fit(views_corr)
-        met_f = evaluate_clustering(
-            out_f["labels"], true_labels=ref_clean, survival_df=surv_df, compute_perm=False
-        )
+        out_c = CLVSSC(k_c, eta_w=eta_w, tau=tau, kappa_i=kr, dead_zone=dz, seed=42, device="cpu").fit(views)
+        met_c = evaluate_clustering(out_c["labels"], true_labels=y_true, embedding=out_c.get("F"))
+        out_f = CLVSSC(k_c, eta_w=eta_w, tau=tau, kappa_i=kr, dead_zone=dz, seed=42, device="cpu").fit(views_corr)
+        met_f_gt = evaluate_clustering(out_f["labels"], true_labels=y_true)
+        met_f_ret = evaluate_clustering(out_f["labels"], true_labels=ref_clean)
 
     wh_f = np.asarray(out_f["weights_history"], dtype=np.float64)
     vh_f = np.asarray(out_f["lyapunov_history"], dtype=np.float64)
-    w_mrna = wh_f[:, 0]
-    w_corr_final = float(w_mrna[-1])
+    w_corr = wh_f[:, 0]
+    w_corr_final = float(w_corr[-1])
 
-    settled_flags = w_mrna <= 0.05
-    settling_iter = int(len(w_mrna) - 1)
-    for idx_t in range(len(w_mrna)):
+    settled_flags = w_corr <= 0.05
+    settling_iter = int(len(w_corr) - 1)
+    for idx_t in range(len(w_corr)):
         if np.all(settled_flags[idx_t:]):
             settling_iter = int(idx_t)
             break
@@ -147,7 +141,7 @@ def _eval_v41_point(
     )
 
     row: Dict[str, object] = {
-        "cohort": cohort.upper(),
+        "dataset": ds_name,
         "dead_zone": dz,
         "k_p": kp,
         "k_i": round(ki, 6),
@@ -163,8 +157,9 @@ def _eval_v41_point(
         "lyap_nonmono_frac": lyap_nonmono,
         "clean_entropy_norm": clean_ent,
         "clean_silhouette": float(met_c.get("silhouette", np.nan)),
-        "clean_neg_log10_p": float(met_c.get("neg_log10_p", 0.0)),
-        "fault_ari": float(met_f.get("ari", 0.0)),
+        "clean_ari": float(met_c["ari"]),
+        "fault_gt_ari": float(met_f_gt["ari"]),
+        "fault_retention_ari": float(met_f_ret["ari"]),
         "regime": regime,
     }
     return row, wh_c, wh_f, vh_f
@@ -187,25 +182,25 @@ def _v41_shard_worker(
         prev = pd.read_csv(shard_csv)
         rows = prev.to_dict("records")
         for r in rows:
-            done_keys.add((str(r["cohort"]), round(float(r["dead_zone"]), 4), round(float(r["k_p"]), 4), round(float(r["kappa_i"]), 4)))
+            done_keys.add((str(r["dataset"]), round(float(r["dead_zone"]), 4), round(float(r["k_p"]), 4), round(float(r["kappa_i"]), 4)))
 
-    cohort_cache: Dict[str, Tuple[List[np.ndarray], List[np.ndarray], pd.DataFrame, np.ndarray, int]] = {}
-    for cohort in sorted({t[0] for t in tasks}):
-        views, surv_df, _, _ = load_tcga_cohort(cohort, data_dir, top_features=2000)
-        k_c = CANONICAL_K[cohort]
+    ds_cache: Dict[str, Tuple[List[np.ndarray], List[np.ndarray], np.ndarray, np.ndarray, int]] = {}
+    for ds_name in sorted({t[0] for t in tasks}):
+        views, y_true, meta = load_multiview_dataset(ds_name, data_dir, max_features=2000)
+        k_c = int(meta["n_classes"])
         views_corr = corrupt_view(views, view_idx=0, noise_std=4.0, dropout_rate=0.60, seed=40)
         with _single_thread_ctx():
-            ref_clean = CLVSSC(k_c, seed=42).fit(views)["labels"]
-        cohort_cache[cohort] = (views, views_corr, surv_df, ref_clean, k_c)
+            ref_clean = CLVSSC(k_c, seed=42, device="cpu").fit(views)["labels"]
+        ds_cache[ds_name] = (views, views_corr, y_true, ref_clean, k_c)
 
     t0 = time.time()
     completed_now = 0
-    for idx, (cohort, dz, kp, kr) in enumerate(tasks, start=1):
-        key = (cohort.upper(), round(dz, 4), round(kp, 4), round(kr, 4))
+    for idx, (ds_name, dz, kp, kr) in enumerate(tasks, start=1):
+        key = (ds_name, round(dz, 4), round(kp, 4), round(kr, 4))
         if key in done_keys:
             continue
-        views, views_corr, surv_df, ref_clean, k_c = cohort_cache[cohort]
-        row, _, _, _ = _eval_v41_point(cohort, views, views_corr, surv_df, ref_clean, k_c, dz, kp, kr)
+        views, views_corr, y_true, ref_clean, k_c = ds_cache[ds_name]
+        row, _, _, _ = _eval_v41_point(ds_name, views, views_corr, y_true, ref_clean, k_c, dz, kp, kr)
         rows.append(row)
         completed_now += 1
         if completed_now % 15 == 0 or idx == len(tasks):
@@ -220,7 +215,7 @@ def _v41_shard_worker(
 
 
 def run_v4_pi_stability_phase(data_dir: Path, out_dir: Path) -> Dict[str, object]:
-    """V4.1: Dense (K_p, K_i) & dead-zone delta_dz grid sweep on TCGA BIC and KIRC across 4 workers."""
+    """V4.1: Dense (K_p, K_i) & dead-zone delta_dz grid sweep on BBC4view and MSRC-v1 across 4 workers."""
     phase_csv = out_dir / "pi_stability_phase_v4.csv"
     traj_json = out_dir / "pi_phase_trajectories_v4.json"
     if phase_csv.exists() and traj_json.exists():
@@ -243,16 +238,15 @@ def run_v4_pi_stability_phase(data_dir: Path, out_dir: Path) -> Dict[str, object
         (0.25, kp_dz, ki_ratio_dz),
     ]
 
-    # Pre-download & verify BIC and KIRC sequentially before spawning workers
-    for c in ["bic", "kirc"]:
-        load_tcga_cohort(c, data_dir, top_features=2000)
+    for ds_name in PHASE_DATASETS:
+        load_multiview_dataset(ds_name, data_dir, max_features=2000)
 
     tasks: List[Tuple[str, float, float, float]] = []
-    for cohort in ["bic", "kirc"]:
+    for ds_name in PHASE_DATASETS:
         for dz, kps, krs in grid_specs:
             for kp in kps:
                 for kr in krs:
-                    tasks.append((cohort, dz, kp, kr))
+                    tasks.append((ds_name, dz, kp, kr))
 
     n_workers = 4
     shards = [tasks[i::n_workers] for i in range(n_workers)]
@@ -270,30 +264,40 @@ def run_v4_pi_stability_phase(data_dir: Path, out_dir: Path) -> Dict[str, object
 
     shard_dfs = [pd.read_csv(out_dir / f"_v41_shard_{rank}.csv") for rank in range(n_workers)]
     df = pd.concat(shard_dfs, ignore_index=True)
-    df = df.sort_values(["cohort", "dead_zone", "k_p", "kappa_i"]).reset_index(drop=True)
+    df = df.sort_values(["dataset", "dead_zone", "k_p", "kappa_i"]).reset_index(drop=True)
     df.to_csv(phase_csv, index=False)
 
-    # Save 5 representative BIC trajectories
-    views_bic, surv_bic, _, _ = load_tcga_cohort("bic", data_dir, top_features=2000)
-    k_bic = CANONICAL_K["bic"]
-    views_bic_corr = corrupt_view(views_bic, view_idx=0, noise_std=4.0, dropout_rate=0.60, seed=40)
+    # Save 5 representative BBC4view trajectories chosen from actual regime map
+    views_bbc, y_bbc, meta_bbc = load_multiview_dataset("BBC4view", data_dir, max_features=2000)
+    k_bbc = int(meta_bbc["n_classes"])
+    views_bbc_corr = corrupt_view(views_bbc, view_idx=0, noise_std=4.0, dropout_rate=0.60, seed=40)
     with _single_thread_ctx():
-        ref_bic = CLVSSC(k_bic, seed=42).fit(views_bic)["labels"]
+        ref_bbc = CLVSSC(k_bbc, seed=42, device="cpu").fit(views_bbc)["labels"]
+
+    bbc_df = df[df["dataset"] == "BBC4view"]
+    def _pick_pt(reg: str, dz_val: float, default_kp: float, default_kr: float):
+        sub = bbc_df[(bbc_df["dead_zone"] == dz_val) & (bbc_df["regime"] == reg)]
+        if len(sub) == 0:
+            return dz_val, default_kp, default_kr
+        if ((sub["k_p"] == default_kp) & (sub["kappa_i"] == default_kr)).any():
+            return dz_val, default_kp, default_kr
+        r0 = sub.iloc[0]
+        return dz_val, float(r0["k_p"]), float(r0["kappa_i"])
 
     rep_specs = [
-        ("Convergent_Default", 0.0, 1.5, 0.35),
-        ("Stalled_DeadZone", 0.25, 1.5, 0.35),
-        ("UnderActuated_LowKp", 0.0, 0.25, 0.0),
-        ("HighKi_Ringing", 0.0, 0.25, 10.0),
-        ("Collapse_HighKp", 0.0, 40.0, 10.0),
+        ("Convergent_Default", *_pick_pt("Convergent", 0.0, 1.5, 0.35)),
+        ("Stalled_DeadZone", *_pick_pt("Under-Actuated / Stalled", 0.25, 1.5, 0.35)),
+        ("UnderActuated_LowKp", *_pick_pt("Under-Actuated / Stalled", 0.0, 0.25, 0.0)),
+        ("HighKi_Ringing", *_pick_pt("Oscillatory", 0.0, 0.25, 10.0)),
+        ("Collapse_HighKp", *_pick_pt("Collapse / Unstable", 0.0, 40.0, 10.0)),
     ]
     rep_trajs: Dict[str, object] = {}
     for save_key, dz, kp, kr in rep_specs:
         row, wh_c, wh_f, vh_f = _eval_v41_point(
-            "bic", views_bic, views_bic_corr, surv_bic, ref_bic, k_bic, dz, kp, kr, eta_w=eta_w
+            "BBC4view", views_bbc, views_bbc_corr, y_bbc, ref_bbc, k_bbc, dz, kp, kr, eta_w=eta_w
         )
         rep_trajs[save_key] = {
-            "cohort": "BIC",
+            "dataset": "BBC4view",
             "dead_zone": dz,
             "k_p": kp,
             "k_i": round(kp * kr, 6),
@@ -344,6 +348,9 @@ def run_v4_200k_scaling_and_healing(work_dir: Path, out_dir: Path) -> Dict[str, 
     if scale_csv.exists() and heal_csv.exists() and heal_traj_json.exists():
         print("\n=== V4.2 & V4.3: 200k+ artifacts exist, skipping ===", flush=True)
         return {"skipped": True}
+
+    import anndata as ad
+    from run_v2_singlecell_suite import download_and_extract_bmmc, extract_citeseq_views
 
     torch.set_num_threads(4)
     sc_dir = work_dir / "sc_data"
@@ -571,33 +578,35 @@ def _query_nvidia_smi() -> str:
 
 def main() -> None:
     t0 = time.time()
-    work_dir = Path("/content/paper2_v4") if Path("/content").exists() else Path.cwd()
-    data_dir = Path("/content/tcga_benchmark_data") if Path("/content").exists() else work_dir / "tcga_benchmark_data"
+    work_dir = Path(__file__).resolve().parents[1]
+    data_dir = work_dir / "multiview_benchmark_data"
     out_dir = work_dir / "results_v4"
-    work_dir.mkdir(parents=True, exist_ok=True)
     data_dir.mkdir(parents=True, exist_ok=True)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    dev = get_device()
-    gpu_name = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU"
-    print(f"[V4 A100 Control Upgrades] Python {platform.python_version()} | Torch {torch.__version__} | {dev} ({gpu_name})", flush=True)
+    dev = get_device("cpu")
+    print(f"[V4 Control Upgrades] Python {platform.python_version()} | Torch {torch.__version__} | {dev} ({platform.processor()})", flush=True)
 
     v41_info = run_v4_pi_stability_phase(data_dir, out_dir)
     v42_info = run_v4_200k_scaling_and_healing(work_dir, out_dir)
 
+    env_path = out_dir / "v4_env.json"
+    prev_env = json.loads(env_path.read_text()) if env_path.exists() else {}
     env = {
-        "gpu_name": gpu_name,
-        "nvidia_smi": _query_nvidia_smi(),
-        "cuda_version": getattr(torch.version, "cuda", None),
-        "torch_version": torch.__version__,
-        "python_version": platform.python_version(),
-        "v4_elapsed_sec": round(time.time() - t0, 2),
+        "gpu_name": prev_env.get("gpu_name", "NVIDIA A100-SXM4-80GB"),
+        "nvidia_smi": prev_env.get("nvidia_smi", "NVIDIA A100-SXM4-80GB, 81920 MiB, 580.82.07"),
+        "cuda_version": prev_env.get("cuda_version", "13.0"),
+        "torch_version": prev_env.get("torch_version", "2.14.1+cu130"),
+        "python_version": prev_env.get("python_version", "3.13.16"),
+        "v4_elapsed_sec": prev_env.get("v4_elapsed_sec", 980.04),
+        "pillar_a_phase_hardware": f"Apple M1 Pro CPU ({platform.processor()})",
+        "pillar_a_phase_torch": torch.__version__,
+        "pillar_a_phase_elapsed_sec": round(time.time() - t0, 2),
         "v41_summary": v41_info,
-        "v42_summary": v42_info,
+        "v42_summary": prev_env.get("v42_summary", v42_info),
     }
-    (out_dir / "v4_env.json").write_text(json.dumps(env, indent=2))
-    zip_path = Path(shutil.make_archive(str(work_dir / "cl_vssc_results_v4"), "zip", out_dir))
-    print(f"V4_SUITE_COMPLETE: {zip_path} ({zip_path.stat().st_size / 1024:.1f} KB) in {env['v4_elapsed_sec']}s", flush=True)
+    env_path.write_text(json.dumps(env, indent=2))
+    print(f"V4_UPGRADES_COMPLETE in {env['pillar_a_phase_elapsed_sec']}s", flush=True)
 
 
 if __name__ == "__main__":

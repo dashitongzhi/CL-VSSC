@@ -1,0 +1,9 @@
+dataset,domain,n_samples,n_classes,n_views,view_names,view_dims,raw_view_dims,min_dim,max_dim,dim_ratio
+UCI-HAR,Wearable IMU,2947,6,3,Time-Acc|Time-Gyro|Freq-IMU,"164,108,289","164,108,289",108,289,2.68
+UCI-mfeat,Handwritten Digits,2000,10,6,fou|fac|kar|pix|zer|mor,"76,216,64,240,47,6","76,216,64,240,47,6",6,240,40.0
+Caltech101-7,Object Images,1474,7,6,Gabor|WM|CENTRIST|HOG|GIST|LBP,"48,40,254,1984,512,928","48,40,254,1984,512,928",40,1984,49.6
+BBC4view,News Text Segments,685,5,4,Seg1|Seg2|Seg3|Seg4,"64,64,64,64","4659,4633,4665,4684",64,64,1.0
+Prokaryotic,Microbial Genomics,551,4,3,Proteome|Genome|Text,"393,3,438","393,3,438",3,438,146.0
+MSRC-v1,Scene Images,210,7,5,CM|HOG|GIST|LBP|CENTRIST,"24,576,512,256,254","24,576,512,256,254",24,576,24.0
+3Sources,Multi-Source News,169,6,3,BBC|Reuters|Guardian,"24,24,24","3560,3631,3068",24,24,1.0
+Yale,Face Illumination,165,15,3,Intensity|LBP|Gabor,"2000,2000,2000","4096,3304,6750",2000,2000,1.0

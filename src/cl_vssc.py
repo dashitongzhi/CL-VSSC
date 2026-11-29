@@ -112,8 +112,12 @@ def doubly_stochastic_normalize(A: torch.Tensor, n_iters: int = 5) -> torch.Tens
 
 def polar_orthogonalize(M: torch.Tensor) -> torch.Tensor:
     """Nearest column-orthonormal matrix on the Stiefel manifold via thin SVD."""
-    U, _, Vt = torch.linalg.svd(M, full_matrices=False)
-    return U @ Vt
+    try:
+        U, _, Vt = torch.linalg.svd(M, full_matrices=False)
+        return U @ Vt
+    except RuntimeError:
+        U, _, Vt = torch.linalg.svd(M.double(), full_matrices=False)
+        return (U @ Vt).to(M.dtype)
 
 
 def fast_left_svd(M: torch.Tensor, rank: int) -> Tuple[torch.Tensor, torch.Tensor]:
@@ -121,8 +125,16 @@ def fast_left_svd(M: torch.Tensor, rank: int) -> Tuple[torch.Tensor, torch.Tenso
     min_dim = min(M.shape)
     q = min(rank, min_dim)
     if min_dim <= 640 or q >= min_dim // 2:
-        U, S_vals, _ = torch.linalg.svd(M, full_matrices=False)
-        return U[:, :q].clone(), S_vals[:q].clone()
+        try:
+            U, S_vals, _ = torch.linalg.svd(M, full_matrices=False)
+            return U[:, :q].clone(), S_vals[:q].clone()
+        except RuntimeError:
+            try:
+                U, S_vals, _ = torch.linalg.svd(M.double(), full_matrices=False)
+                return U[:, :q].to(M.dtype).clone(), S_vals[:q].to(M.dtype).clone()
+            except RuntimeError:
+                U, S_vals, _ = torch.svd_lowrank(M.double(), q=q, niter=4)
+                return U[:, :q].to(M.dtype).clone(), S_vals[:q].to(M.dtype).clone()
     over = min(min_dim, q + 8)
     U, S_vals, _ = torch.svd_lowrank(M, q=over, niter=3)
     return U[:, :q].clone(), S_vals[:q].clone()

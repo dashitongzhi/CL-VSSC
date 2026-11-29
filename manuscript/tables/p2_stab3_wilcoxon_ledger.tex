@@ -1,23 +1,24 @@
 \begin{table*}[t]
 \centering
-\caption{Complete Paired One-Sided Wilcoxon Signed-Rank $p$ and BH-FDR $q$ Comparison of Null-SNR PI Fault Retention ARI Across Stress Slices}
+\caption{Complete Paired One-Sided Wilcoxon Signed-Rank $p$ and BH-FDR $q$ Ledger Across 1,560 Cross-View Stress Runs (Null-SNR PI Retention ARI and DZ-PI External GT ARI)}
 \label{tab:p2_stab3}
 \scriptsize
 \renewcommand{\arraystretch}{1.14}
-\setlength{\tabcolsep}{2.2pt}
+\setlength{\tabcolsep}{2.1pt}
 \begin{tabular}{lccccc}
 \toprule
-Method (vs.\ Null-SNR) & \shortstack{$\sigma{=}4.0$ ($n{=}36$)\\$\Delta\mathrm{ARI}$ / W--T} & \shortstack{$\sigma{=}4.0$ ($n{=}36$)\\Wilcoxon $p$ / BH $q$} & \shortstack{$\sigma{\in}\{2,4\}$ ($n{=}72$)\\$\Delta\mathrm{ARI}$ / BH $q$} & \shortstack{All $\sigma{>}0$ ($n{=}144$)\\$\Delta\mathrm{ARI}$ / BH $q$} & \shortstack{mRNA+miRNA ($n{=}24$)\\$\Delta\mathrm{ARI}$ / BH $q$} \\
+Competitor & \shortstack{Null-SNR Ret.\ $\sigma{=}4$\\($n{=}36$, $\Delta$ARI / W--T)} & \shortstack{Null-SNR Ret.\ $\sigma{\in}\{2,4\}$\\($n{=}72$, $\Delta$ARI / BH $q$)} & \shortstack{Null-SNR Ret.\ All $\sigma{>}0$\\($n{=}144$, $\Delta$ARI / BH $q$)} & \shortstack{DZ-PI GT $\sigma{=}4$\\($n{=}36$, $\Delta$GT / BH $q$)} & \shortstack{DZ-PI GT All $\sigma{>}0$\\($n{=}144$, $\Delta$GT / BH $q$)} \\
 \midrule
-CL-VSSC (Smooth PI) & $+0.103$ (22/36) & 0.008 / 0.010 & $+0.107$ / $5.6{\times}10^{-4}$ & $+0.101$ / $5.2{\times}10^{-5}$ & $+0.176$ / $2.2{\times}10^{-5}$ \\
-CL-VSSC (DZ-PI) & $+0.120$ (27/36) & 0.001 / 0.007 & $+0.119$ / $1.3{\times}10^{-4}$ & $+0.077$ / $3.2{\times}10^{-4}$ & $+0.230$ / $2.7{\times}10^{-7}$ \\
-CL-VSSC (w/o FB) & $+0.134$ (20/36) & 0.005 / 0.010 & $+0.112$ / 0.001 & $+0.054$ / 0.019 & $+0.263$ / $2.7{\times}10^{-5}$ \\
-SNF & $+0.108$ (21/36) & 0.017 / 0.017 & $+0.100$ / 0.003 & $+0.042$ / 0.037 & $+0.257$ / $1.8{\times}10^{-5}$ \\
-NEMO & $+0.125$ (20/36) & 0.008 / 0.010 & $+0.119$ / $9.4{\times}10^{-4}$ & $+0.053$ / 0.019 & $+0.257$ / $4.1{\times}10^{-5}$ \\
-MCGC & $+0.173$ (24/36) & 0.002 / 0.007 & $+0.168$ / $1.3{\times}10^{-4}$ & $+0.101$ / $3.2{\times}10^{-4}$ & $+0.355$ / $2.7{\times}10^{-7}$ \\
-Seurat-WNN & $+0.133$ (22/36) & 0.006 / 0.010 & $+0.125$ / $6.6{\times}10^{-4}$ & $+0.065$ / 0.007 & $+0.262$ / $1.8{\times}10^{-5}$ \\
-Attention-MOAE & $+0.127$ (18/36) & 0.015 / 0.017 & $+0.113$ / 0.003 & $+0.071$ / 0.019 & $+0.245$ / $6.2{\times}10^{-4}$ \\
-Subtype-GAN & $+0.165$ (21/36) & 0.003 / 0.010 & $+0.157$ / $6.6{\times}10^{-4}$ & $+0.134$ / $8.3{\times}10^{-5}$ & $+0.261$ / $9.9{\times}10^{-5}$ \\
+CL-VSSC (Smooth PI) & $+0.049$ (23/36) & $+0.040$ / 0.127 & $+0.038$ / 0.189 & $+0.042$ / 0.012 & $+0.039$ / $2.9{\times}10^{-8}$ \\
+CL-VSSC (Null-SNR PI) & --- & --- & --- & $+0.047$ / 0.004 & $+0.042$ / $2.1{\times}10^{-7}$ \\
+CL-VSSC (DZ-PI) & $-0.004$ (14/36) & $-0.006$ / 1.000 & $-0.015$ / 1.000 & --- & --- \\
+CL-VSSC (w/o FB) & $+0.064$ (26/36) & $+0.058$ / $9.9{\times}10^{-5}$ & $+0.024$ / 0.027 & $+0.027$ / 0.004 & $+0.014$ / $5.7{\times}10^{-4}$ \\
+SNF & $+0.205$ (18/36) & $+0.203$ / $3.1{\times}10^{-4}$ & $+0.221$ / $5.1{\times}10^{-7}$ & $+0.160$ / 0.006 & $+0.175$ / $5.6{\times}10^{-7}$ \\
+NEMO & $+0.073$ (25/36) & $+0.082$ / $4.3{\times}10^{-6}$ & $+0.049$ / $2.2{\times}10^{-4}$ & $+0.027$ / 0.006 & $+0.016$ / $4.3{\times}10^{-4}$ \\
+MCGC & $-0.036$ (8/36) & $-0.034$ / 1.000 & $-0.038$ / 1.000 & $+0.054$ / $1.4{\times}10^{-4}$ & $+0.056$ / $1.4{\times}10^{-13}$ \\
+Seurat-WNN & $+0.125$ (30/36) & $+0.113$ / $5.2{\times}10^{-8}$ & $+0.073$ / $1.3{\times}10^{-8}$ & $+0.047$ / $7.3{\times}10^{-6}$ & $+0.021$ / $7.3{\times}10^{-6}$ \\
+Attention-MOAE & $+0.306$ (32/36) & $+0.292$ / $1.2{\times}10^{-12}$ & $+0.253$ / $1.2{\times}10^{-23}$ & $+0.156$ / $7.2{\times}10^{-6}$ & $+0.121$ / $3.8{\times}10^{-15}$ \\
+Subtype-GAN & $+0.338$ (34/36) & $+0.330$ / $1.2{\times}10^{-12}$ & $+0.314$ / $3.5{\times}10^{-23}$ & $+0.297$ / $1.1{\times}10^{-6}$ & $+0.279$ / $9.9{\times}10^{-19}$ \\
 \bottomrule
 \end{tabular}
 \end{table*}

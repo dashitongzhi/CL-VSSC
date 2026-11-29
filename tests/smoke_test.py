@@ -1,9 +1,8 @@
-"""Local CPU smoke test for CL-VSSC v2: Dead-Zone PI, Partial Masks, Anchor Spectral, and Deep/Multimodal Baselines."""
+"""Local CPU smoke test for CL-VSSC v2/v3: Dead-Zone PI, Partial Masks, Anchor Spectral, Deep/Graph Baselines, and Multi-View Loader."""
 from pathlib import Path
 import sys
 import time
 import numpy as np
-import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -12,21 +11,20 @@ from cl_vssc import CLVSSC, CLVSSCAnchor  # noqa: E402
 from baselines import (  # noqa: E402
     corrupt_view,
     evaluate_clustering,
-    permutation_logrank_p,
     run_attention_moae,
     run_concat_spectral,
     run_lmvsc,
     run_mcgc,
     run_nemo,
-    run_openloop_mavs,
+    run_openloop_sep,
     run_snf,
     run_subtype_gan,
     run_wnn,
 )
-from lifelines.statistics import multivariate_logrank_test  # noqa: E402
+from multiview_loader import clean_and_cap_views  # noqa: E402
 
 
-def make_synthetic_multiomics(
+def make_synthetic_multiview(
     n: int = 160,
     n_clusters: int = 4,
     dims: tuple[int, int, int] = (120, 100, 90),
@@ -49,16 +47,17 @@ def make_synthetic_multiomics(
     X1 = z1_axis @ rng.normal(0.0, 1.2, size=(1, d1)) + nuisance_1 @ rng.normal(0.0, 0.9, size=(4, d1)) + rng.normal(0.0, 0.7, size=(n, d1))
     X2 = Z_shared @ rng.normal(0.0, 0.8, size=(6, d2)) + nuisance_2 @ rng.normal(0.0, 0.9, size=(4, d2)) + rng.normal(0.0, 0.7, size=(n, d2))
 
-    base_haz = np.array([1.0, 1.6, 2.5, 3.8])[labels]
-    times = rng.exponential(1000.0 / base_haz)
-    events = (rng.random(n) < 0.7).astype(int)
-    surv = pd.DataFrame({"time": times, "event": events})
-    return [X0, X1, X2], labels, surv
+    return [X0, X1, X2], labels
 
 
 def main():
+    import pandas as pd
+
     # 1. Dead-zone PI test on clean vs corrupted data + all v2 baselines
-    clean_views, y_true, surv = make_synthetic_multiomics(n=180, dims=(600, 500, 120), seed=99)
+    clean_views, y_true = make_synthetic_multiview(n=180, dims=(600, 500, 120), seed=99)
+    capped_views, raw_dims, final_dims = clean_and_cap_views(clean_views, max_features=300)
+    assert raw_dims == [600, 500, 120] and final_dims == [300, 300, 120]
+
     res_clean_dz = CLVSSC(n_clusters=4, dead_zone=0.14, seed=42).fit(clean_views)
     w_clean = res_clean_dz["final_weights"]
     print(f"Dead-Zone PI clean weights (600,500,120): {np.round(w_clean, 4)} (spread={w_clean.max() - w_clean.min():.4f})")
@@ -70,11 +69,11 @@ def main():
     print(f"Dead-Zone PI corrupted view2 (sigma=4, 60% drop): {np.round(w_corr, 4)} | V: {res_corr_dz['lyapunov_history'][0]:.4f}->{res_corr_dz['lyapunov_history'][-1]:.4f}")
     assert w_corr[2] < 0.03, f"Corrupted view 2 not suppressed enough by Dead-Zone PI: {w_corr}"
 
-    # Verify all new baselines on clean_views
+    # Verify all new baselines on corrupted_views
     baselines = {
         "CL-VSSC (DZ-PI)": res_corr_dz,
-        "CL-VSSC (No-DZ PI)": CLVSSC(n_clusters=4, dead_zone=0.0, seed=42).fit(corrupted_views),
-        "OpenLoop_MAVS": run_openloop_mavs(corrupted_views, n_clusters=4, seed=42),
+        "CL-VSSC (Smooth PI)": CLVSSC(n_clusters=4, dead_zone=0.0, seed=42).fit(corrupted_views),
+        "OpenLoop_Sep": run_openloop_sep(corrupted_views, n_clusters=4, seed=42),
         "SNF": run_snf(corrupted_views, n_clusters=4, seed=42),
         "NEMO": run_nemo(corrupted_views, n_clusters=4, seed=42),
         "MCGC": run_mcgc(corrupted_views, n_clusters=4, seed=42),
@@ -86,8 +85,8 @@ def main():
     }
     rows = []
     for name, out in baselines.items():
-        m = evaluate_clustering(out["labels"], true_labels=y_true, survival_df=surv, embedding=out.get("F"))
-        rows.append({"method": name, "ari": round(m["ari"], 3), "nmi": round(m["nmi"], 3), "acc": round(m["acc"], 3), "neg_log10_p": round(m["neg_log10_p"], 2)})
+        m = evaluate_clustering(out["labels"], true_labels=y_true, embedding=out.get("F"))
+        rows.append({"method": name, "ari": round(m["ari"], 3), "nmi": round(m["nmi"], 3), "acc": round(m["acc"], 3), "sil": round(m.get("silhouette", 0.0), 3)})
     print("\nBaselines smoke comparison (corrupted view 2):")
     print(pd.DataFrame(rows).to_string(index=False))
 
@@ -108,7 +107,7 @@ def main():
     print(f"\nPartial-view (30% missing) -> CL-VSSC ARI={m_cl['ari']:.3f} ACC={m_cl['acc']:.3f} | NEMO ARI={m_nm['ari']:.3f} ACC={m_nm['acc']:.3f}")
 
     # 3. Large-scale CLVSSCAnchor test on n=4,000 synthetic single cells
-    sc_views, sc_y, _ = make_synthetic_multiomics(n=4000, n_clusters=4, dims=(400, 150, 80), seed=77)
+    sc_views, sc_y = make_synthetic_multiview(n=4000, n_clusters=4, dims=(400, 150, 80), seed=77)
     sc_corr = corrupt_view(sc_views, view_idx=2, noise_std=4.0, dropout_rate=0.60, seed=5)
     t0 = time.time()
     res_anc = CLVSSCAnchor(n_clusters=4, n_anchors=192, dead_zone=0.0, seed=42).fit(sc_corr)
@@ -136,10 +135,6 @@ def main():
     assert res_loc["final_weights"][2] < 0.03, f"Anchor-Local PI failed to suppress view 2: {res_loc['final_weights']}"
     assert m_loc["ari"] > 0.65, f"Anchor-Local PI ARI unexpectedly low: {m_loc['ari']}"
     print(f"Anchor-Local PI + Null-SNR (n=4000) | weights={np.round(res_loc['final_weights'], 4)} | ARI={m_loc['ari']:.3f} ACC={m_loc['acc']:.3f}")
-
-    lr = multivariate_logrank_test(surv["time"], res_clean_dz["labels"], surv["event"])
-    t_obs, _ = permutation_logrank_p(surv["time"].to_numpy(), surv["event"].to_numpy(), res_clean_dz["labels"], n_perm=500, seed=42)
-    assert abs(t_obs - lr.test_statistic) < 1e-6
     print("ALL_V3_SMOKE_TESTS_PASSED")
 
 

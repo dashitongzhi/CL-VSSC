@@ -35,3 +35,14 @@ submission/*.synctex.gz
 submission/*.xdv
 submission/*.zip
 
+# Raw downloaded benchmarks, single-cell archives, and weights
+multiview_benchmark_data/
+data/
+sc_data/
+weights/
+*.zip
+*.mat
+*.h5ad
+*.h5ad.gz
+
+

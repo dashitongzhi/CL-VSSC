@@ -1,5 +1,8 @@
 {
-  "gpu_name": "NVIDIA L4",
-  "torch_version": "2.14.1+cu130",
-  "v3_elapsed_sec": 3280.61
+  "pillar_b_singlecell_gpu": "NVIDIA L4",
+  "pillar_b_torch_version": "2.14.1+cu130",
+  "pillar_b_v3_elapsed_sec": 3280.61,
+  "pillar_a_sensitivity_hardware": "Apple M1 Pro CPU (arm)",
+  "pillar_a_sensitivity_torch": "2.15.0",
+  "pillar_a_sensitivity_elapsed_sec": 268.33
 }

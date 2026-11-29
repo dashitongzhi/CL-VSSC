@@ -1,20 +1,20 @@
 \begin{table*}[t]
 \centering
-\caption{Nominal-Baseline Controller Ablation (10 TCGA Cohorts) and $\sigma=4.0$ Multi-Modal Sensor Fault Rejection}
+\caption{Nominal-Baseline Controller Ablation (8 Public Multi-View Benchmarks, $N=8{,}201$) and $\sigma=4.0$ Sensor Fault Rejection}
 \label{tab:p2_ablation}
 \scriptsize
 \renewcommand{\arraystretch}{1.14}
 \setlength{\tabcolsep}{3.0pt}
 \begin{tabular}{lcccccccc}
 \toprule
-Variant & \shortstack{Clean Sig.\\($p_{\mathrm{perm}}{<}0.05$)} & \shortstack{Clean Mean\\$-\log_{10}p_{\mathrm{perm}}$} & \shortstack{Clean Med.\\$-\log_{10}p_{\mathrm{perm}}$} & \shortstack{Clean\\Silhouette} & \shortstack{$k$-Sweep\\(/40)} & \shortstack{BIC Fault\\$w_{\mathrm{mRNA}}$} & \shortstack{Fault Mean\\$w_{\mathrm{corr}}$} & \shortstack{Fault ARI\\(36 runs)} \\
+Variant & \shortstack{Clean\\ARI} & \shortstack{Clean\\NMI} & \shortstack{Clean\\ACC} & \shortstack{Clean\\Sil.} & \shortstack{$k$-Sweep\\ARI} & \shortstack{BBC4v Fault\\$w_1$} & \shortstack{Fault Mean\\$w_{\mathrm{corr}}$} & \shortstack{Fault GT ARI\\(Ret.\ ARI)} \\
 \midrule
-CL-VSSC (Smooth PI) & \textbf{5/10} & 1.299 & 1.248 & 0.509 & \textbf{23/40} & 0.011 & 0.012 & 0.484 \\
-CL-VSSC (Null-SNR) & 3/10 & 1.223 & 0.882 & \textbf{0.516} & 21/40 & \textbf{0.001} & \textbf{0.002} & \textbf{0.587} \\
-CL-VSSC (DZ-PI) & 4/10 & 1.183 & 0.845 & 0.499 & 20/40 & 0.021 & 0.024 & 0.467 \\
-P-only & 4/10 & 1.218 & 0.809 & 0.499 & --- & 0.031 & --- & --- \\
-w/o Feedback & 4/10 & 1.534 & 1.220 & 0.497 & --- & 0.333 & 0.333 & 0.453 \\
-w/o SpecCtrl & 4/10 & 1.205 & 0.887 & 0.481 & --- & --- & --- & --- \\
+CL-VSSC (Smooth) & 0.484 & 0.603 & 0.649 & 0.559 & 0.463 & 0.025 & 0.020 & 0.502 (0.757) \\
+CL-VSSC (Null-SNR) & 0.470 & 0.595 & 0.637 & 0.561 & 0.448 & \textbf{0.005} & \textbf{0.009} & 0.496 (0.806) \\
+CL-VSSC (DZ-PI) & \textbf{0.494} & \textbf{0.609} & \textbf{0.659} & \textbf{0.573} & \textbf{0.476} & 0.060 & 0.044 & \textbf{0.544} (0.810) \\
+P-only & 0.489 & 0.608 & 0.656 & 0.567 & 0.469 & 0.048 & --- & --- \\
+w/o Feedback & 0.491 & 0.606 & 0.658 & 0.565 & \textbf{0.477} & 0.250 & 0.279 & 0.517 (0.742) \\
+w/o SpecCtrl & 0.487 & 0.603 & 0.652 & 0.529 & 0.459 & --- & --- & --- \\
 \bottomrule
 \end{tabular}
 \end{table*}

@@ -5,13 +5,16 @@
   "torch_version": "2.14.1+cu130",
   "python_version": "3.13.16",
   "v4_elapsed_sec": 980.04,
+  "pillar_a_phase_hardware": "Apple M1 Pro CPU (arm)",
+  "pillar_a_phase_torch": "2.15.0",
+  "pillar_a_phase_elapsed_sec": 951.88,
   "v41_summary": {
     "n_points": 536,
     "dz0_regime_counts": {
-      "Collapse / Unstable": 151,
-      "Convergent": 45,
-      "Under-Actuated / Stalled": 36,
-      "Oscillatory": 10
+      "Collapse / Unstable": 113,
+      "Convergent": 78,
+      "Under-Actuated / Stalled": 32,
+      "Oscillatory": 19
     }
   },
   "v42_summary": {

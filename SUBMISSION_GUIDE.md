@@ -30,29 +30,29 @@
 
 ---
 
-## 二、分层期刊投递策略与工作区投稿顺序
+## 二、分层期刊投递策略与研究定位区隔
 
 | 优先级 | 目标期刊 | 定位与适配度 | 模板 / 页数限制 | 初审与送审要点 |
 |---|---|---|---|---|
 | **首选主冲 (1st)** | ***IEEE Transactions on Cybernetics* (TCYB)** | 控制论 + 多智能体/网络化谱聚类最对口顶刊，长期青睐“闭环反馈 + 严格收敛/ISS 界 + 大规模图聚类” | `IEEEtran` 双栏；常规论文一般 10–12 页免超页费（当前 **9 页**，余量充裕） | 重点把 Eq. (7) ISS + Davis–Kahan 界、`Prop. 1` 零近似二分图等价、以及 `536` 点 $(K_p,K_i,\delta_{\mathrm{dz}})$ 相图放在 Cover Letter 首推亮点 |
 | **同档主冲 (2nd)** | ***IEEE Transactions on Neural Networks and Learning Systems* (TNNLS)** | 覆盖神经网络与流形/图表示学习，对比基线含 `Attention-MOAE` / `Subtype-GAN` 等深度多模态模型 | `IEEEtran` 双栏；通常 10–12 页（当前 **9 页**可直接送） | 强调 `CL-VSSC` 为何能以正交闭环限制单细胞 ADT 故障跌幅（`-13.2%` vs `Subtype-GAN -60.8%`）、压紧 `scRNA` 故障（`0.060` vs `Attention-MOAE 0.331`）与实现 `300k` 扩展线性内存 |
-| **稳妥备选 (3rd)** | ***IEEE TSMC: Systems*** | 偏重系统级容错与多传感器信息融合，极其看重传感器故障阶跃响应与自愈时间 | `IEEEtran` 双栏；无模板改造成本 | 突出 `1,560` 次三模态传感器压测、BIBO 抗饱和以及 `N=200k` 7 步阶跃故障自愈 |
-| **跨社备选 (4th)** | ***Information Fusion* (Elsevier)** | 多源异构信息融合顶刊 | 需由 `IEEEtran` 切换为 `elsarticle` 模板，并附上 `SUBMISSION_GUIDE` 与 `DECLARATIONS_AND_METADATA.md` 第 5 节的 5 条 `Highlights`（每条 `<=85` 字符） | 重点突出多模态可信融合与主模态可观性上限分析 |
+| **稳妥备选 (3rd)** | ***IEEE TSMC: Systems*** | 偏重系统级容错与多传感器信息融合，极其看重传感器故障阶跃响应与自愈时间 | `IEEEtran` 双栏；无模板改造成本 | 突出 `1,560` 次跨视图传感器压测、BIBO 抗饱和以及 `N=200k` 7 步阶跃故障自愈 |
+| **跨社备选 (4th)** | ***Information Fusion* (Elsevier)** | 多源异构信息融合顶刊 | 需由 `IEEEtran` 切换为 `elsarticle` 模板，并附上 `SUBMISSION_GUIDE` 与 `DECLARATIONS_AND_METADATA.md` 第 5 节的 5 条 `Highlights`（每条 `<=85` 字符） | 重点突出多视图可信融合、死区权衡边界与主视角可观性上限分析 |
 
-### 与工作区其余论文的投稿区隔与节奏建议
-1. **完全独立自主立意**：Paper 2（`CL-VSSC` / `CL-VSSC-Anchor`）直接从已公开发表的经典 Stiefel 流形分离（Edelman et al., 1998; JIVE, 2013）与在线反馈优化 OFO（Hauswirth et al., *Annual Reviews in Control* 2024）文献出发，独立解决“多视图谱聚类在线扰动失稳与规模化 $\mathcal{O}(n^3)$ 瓶颈”，不依赖任何未发表论文或外部伴随稿件，**可作为独立首投长文直接投向 *IEEE TCYB* / *IEEE TNNLS***。
-2. **与 Paper 3 (`KGC-MPC`) / Paper 4 (`SPIC-MAS`) / Paper 5 (`GRAM-UIO`) 的区隔**：Paper 2 聚焦“无监督多模态聚类的双闭环 PI 加权与谱间隙调控”，不涉及 Koopman 轨迹控制（P3）、空间 L–R 牵制（P4）或卡尔曼/UIO 状态观测（P5），天然错开审稿池与研究主题。
+### 独立研究边界与主题区隔说明
+1. **完全独立自主立意与基准隔离**：Paper 2（`CL-VSSC` / `CL-VSSC-Anchor`）直接从已公开发表的经典 Stiefel 流形分离（Edelman et al., 1998; JIVE, 2013）与在线反馈优化 OFO（Hauswirth et al., *Annual Reviews in Control* 2024）文献出发，在 `UCI-HAR`/`UCI-mfeat`/`Caltech101-7`/`BBC4view`/`Prokaryotic`/`MSRC-v1`/`3Sources`/`Yale` 八个公开多视图基准（$N=8{,}201$）及 NeurIPS `GSE194122` 单细胞图谱上独立验证“多视图谱聚类在线扰动失稳与 $\mathcal{O}(n^3)$ 规模瓶颈”，零共享任何伴随稿件样本或评价表，**可作为独立长文直接投向 *IEEE TCYB* / *IEEE TNNLS***。
+2. **明确的技术主题边界**：Paper 2 聚焦“无监督多视图聚类的双闭环 PI 加权与谱间隙调控”，不涉及伴随工作中的其他控制对象与观测器结构，天然错开审稿池与研究主题。
 
 ---
 
 ## 三、高频审稿质疑预判与直接回复口径
 
 1. **Q：你们和传统图聚类（`CLR`、`MVGL`、`MCGC`）或深度融合（`Attention-MOAE`、`Subtype-GAN`）的本质理论区别是什么？**  
-   - *口径*：`CLR`/`MVGL`/`MCGC` 仅用开环逆图差异 heuristic 加权、缺少积分记忆与特征间隙闭环调控，且需 $\mathcal{O}(n^3)$ 稠密分解；深度编码器在干净单细胞表现更优，但在多模态受扰下易大幅失真（如 `Subtype-GAN` 在 ADT 故障跌 `-60.8%`，`Attention-MOAE` 在 TCGA 重故障遗留 `0.306` 权重与 scRNA 故障遗留 `0.331` 权重，而对比基线均采用同运行时 PyTorch 统一适配实现以便可控压力测试）。本工作从 Stiefel 流形优化与 OFO 视角出发，首次统一了“正交植物 + 对偶 Ky Fan 间隙执行器 + 抗饱和阻尼 PI 单纯形控制 + 无近似 $m\times m$ 二分图 Gram 等价”，并提供严格 BIBO、局部 ISS 与 Davis–Kahan 界。
+   - *口径*：`CLR`/`MVGL`/`MCGC` 仅用开环逆图差异 heuristic 加权、缺少积分记忆与特征间隙闭环调控，且需 $\mathcal{O}(n^3)$ 稠密分解；深度编码器在干净单细胞表现更优，但在多视图重扰下易大幅失真（如 `Subtype-GAN` 在 ADT 故障跌 `-60.8%`、四基准重故障 GT ARI 跌至 `0.247`，`Attention-MOAE` 在四基准重故障遗留 `0.247` 权重、scRNA 故障遗留 `0.331` 权重；对比基线均采用同运行时 PyTorch 统一适配实现）。本工作从 Stiefel 流形优化与 OFO 视角出发，首次统一“正交植物 + 对偶 Ky Fan 间隙执行器 + 抗饱和阻尼 PI 单纯形控制 + 无近似 $m\times m$ 二分图 Gram 等价”，并提供严格 BIBO、局部 ISS 与 Davis–Kahan 界。
 2. **Q：你们在 `BMMC` 干净单细胞与 ADT 故障绝对 ARI（`0.169`）为何低于尺度修正后的 `Attention-MOAE`（`0.223`）和 `Subtype-GAN` 干净基线，如何自圆其说？**  
    - *口径*：这是正交线性 Stiefel 约束带来的“标称非线性自由度 vs. 双向闭环可控性”帕累托权衡（已在第 V-C 与第 VI 节直面讨论）。尺度归一化后的 `Attention-MOAE` 干净基准高（`0.65–0.70 NMI`）且在 ADT 故障时也能衰减到 `w_ADT=0.198` 保持 `0.223 ARI`；但在反方向 scRNA 故障下 `Attention-MOAE` 仍留给故障通道 `0.331` 权重，而 `CL-VSSC-Anchor` 双向精准压紧至 `0.060–0.069` 并把 ADT 故障相对跌幅限制在仅 `-13.2%`（显著优于 `DZ-PI` 和 `w/o FB` 的 `0.500 / 0.123` 锁死，后者 $q=3.26\times 10^{-4}$），且具有线性内存与可计算界。
-3. **Q：为什么 DNA 甲基化重故障下 `Null-SNR PI` 保留 ARI 只有 `0.170`？**  
-   - *口径*：这是物理**可观性极限（Observability Ceiling）**而非控制器失灵——控制器已成功把坏掉的甲基化权重压到 `0.003`（36/36 全胜，$q=1.46\times 10^{-11}$），但 GBM/KIRC 的真实分子分型主要由甲基化唯一决定，其余视图本身不含足够区分度（而在次级视图 mRNA/miRNA 故障上，Null-SNR PI 以 `0.796` ARI 全胜 9/9 基线，$q\le 6.19\times 10^{-4}$）。
+3. **Q：多视图重故障测试中 `Null-SNR PI`、`Smooth PI` 与 `DZ-PI` 为何呈现分工？如何解释 `Prokaryotic`（$d_1=3$）与可观性边界？**  
+   - *口径*：在 `BBC4view`、`MSRC-v1`、`3Sources`、`Yale` 的 `1,560` 次跨视图压测中，`Null-SNR PI` 与 `Smooth PI` 将损坏通道权重分别压到 **`0.009` 与 `0.020`**（`36/36` 全胜，BH-FDR $q=1.46\times 10^{-11}$），而 `DZ-PI`（$\delta_{\mathrm{dz}}=0.14$）在 3–5 视图温和失衡下保留互补从属信息，取得全部 10 组配置最高外部 **GT ARI `0.544`**（全胜 9/9 基线，$q \le 0.012$）。反之，在双视图 $N=200\text{k}$ CITE-seq 阶跃故障下，`DZ-PI` 因误差落入死区卡死在 `0.500`，零死区控制则在 7 步完成自愈；而 `Prokaryotic` 第一视角（Genome $d_1=3 < r_v=6$）触及私有子空间秩饱和边界（$U^{(v)}Q^{(v)}$ 张满整视角的低维空间），已在第 VI 节如实披露。
 4. **Q：为什么 `GSE194122-Expanded`（`150k–300k`）采用了扩展抽样？**  
    - *口径*：已如实标注 `90,261` 为实测真实全量细胞，超出 `90.3k` 的部分在正文和 `Fig. 6(c)` 用虚线明确标为 `Expanded 150k–300k`（基于均匀有放回自举重采样叠加特征维 $\mathcal{N}(0, 0.05\sigma_j)$ 扰动，仅用于验证硬件 $\mathcal{O}(N^{0.996})$ 显存线性扩展与 $N=200\text{k}$ 中途阶跃故障自愈收敛速度，不把扩增样本当作生物学准确度结论）。
 5. **Q：Propositions 1–3 的理论上界在有限样本下是否流于空泛（vacuous），单细胞多模态容错增益是否具备严格配对统计显著性？**  

@@ -1,34 +1,34 @@
 \begin{table*}[t]
 \centering
-\caption{Three-Modality Sensor-Fault Stress Summary across BIC, KIRC, LIHC, and GBM (4 Cohorts $\times$ 3 Seeds = 12 Runs per Setting; One-Sided Paired Wilcoxon BH-FDR $q$ Across $n=36$ $\sigma=4.0$ Runs, with $q = 1.46{\times}10^{-11}$ Fault-Weight Suppression vs.\ Every Weighted Baseline)}
+\caption{Cross-View Sensor-Fault Stress Summary across BBC4view, MSRC-v1, 3Sources, and Yale (4 Datasets $\times$ 3 Seeds = 12 Runs per Setting; One-Sided Paired Wilcoxon BH-FDR $q$ Across $n=36$ $\sigma=4.0$ Runs, with $q = 1.46{\times}10^{-11}$ Fault-Weight Suppression vs.\ Every Weighted Baseline)}
 \label{tab:p2_fault}
 \scriptsize
 \renewcommand{\arraystretch}{1.14}
 \setlength{\tabcolsep}{2.2pt}
 \begin{tabular}{llcccccccccc}
 \toprule
-Fault Scenario & Metric & \shortstack{CL-\\VSSC} & \shortstack{Null-\\SNR} & \shortstack{DZ-\\PI} & \shortstack{w/o\\FB} & SNF & NEMO & MCGC & \shortstack{Seurat\\WNN} & \shortstack{Att.\\MOAE} & \shortstack{Sub.\\GAN} \\
+Fault Scenario & Metric & \shortstack{Smooth\\PI} & \shortstack{Null-\\SNR} & \shortstack{DZ-\\PI} & \shortstack{w/o\\FB} & SNF & NEMO & MCGC & \shortstack{Seurat\\WNN} & \shortstack{Att.\\MOAE} & \shortstack{Sub.\\GAN} \\
 \midrule
-mRNA ($\sigma{=}4.0$) & ARI retention & 0.443 & 0.643 & 0.416 & 0.489 & 0.462 & 0.498 & 0.391 & 0.460 & 0.516 & 0.558 \\
- & $-\log_{10}p_{\mathrm{asymp}}$ & 2.178 & 2.040 & 1.821 & 2.104 & 2.265 & 2.241 & 2.628 & 2.338 & 2.295 & 1.816 \\
- & Fault weight & 0.011 & 0.001 & 0.022 & 0.333 & --- & --- & 0.172 & 0.258 & 0.300 & --- \\
+View 1 ($\sigma{=}4.0$) & ARI retention & 0.758 & 0.799 & 0.826 & 0.786 & 0.586 & 0.764 & 0.865 & 0.694 & 0.477 & 0.435 \\
+ & GT ARI & 0.512 & 0.505 & 0.575 & 0.553 & 0.376 & 0.554 & 0.524 & 0.524 & 0.391 & 0.261 \\
+ & Fault weight & 0.022 & 0.010 & 0.046 & 0.279 & --- & --- & 0.197 & 0.259 & 0.249 & --- \\
 \midrule
-Methylation ($\sigma{=}4.0$) & ARI retention & 0.214 & 0.170 & 0.271 & 0.295 & 0.361 & 0.310 & 0.361 & 0.294 & 0.280 & 0.199 \\
- & $-\log_{10}p_{\mathrm{asymp}}$ & 1.865 & 1.891 & 1.560 & 1.825 & 1.390 & 1.661 & 2.052 & 1.965 & 1.435 & 1.497 \\
- & Fault weight & 0.017 & 0.003 & 0.031 & 0.333 & --- & --- & 0.189 & 0.276 & 0.290 & --- \\
+View 2 ($\sigma{=}4.0$) & ARI retention & 0.786 & 0.825 & 0.831 & 0.739 & 0.647 & 0.721 & 0.851 & 0.681 & 0.535 & 0.532 \\
+ & GT ARI & 0.512 & 0.510 & 0.549 & 0.510 & 0.400 & 0.512 & 0.480 & 0.486 & 0.407 & 0.271 \\
+ & Fault weight & 0.018 & 0.008 & 0.042 & 0.279 & --- & --- & 0.194 & 0.221 & 0.241 & --- \\
 \midrule
-miRNA ($\sigma{=}4.0$) & ARI retention & 0.796 & 0.949 & 0.715 & 0.576 & 0.615 & 0.579 & 0.491 & 0.607 & 0.584 & 0.511 \\
- & $-\log_{10}p_{\mathrm{asymp}}$ & 1.911 & 2.131 & 1.929 & 2.054 & 1.779 & 2.200 & 2.881 & 2.397 & 1.662 & 1.739 \\
- & Fault weight & 0.009 & 0.001 & 0.018 & 0.333 & --- & --- & 0.209 & 0.259 & 0.327 & --- \\
+View 3 ($\sigma{=}4.0$) & ARI retention & 0.728 & 0.794 & 0.772 & 0.701 & 0.571 & 0.715 & 0.810 & 0.670 & 0.487 & 0.437 \\
+ & GT ARI & 0.483 & 0.475 & 0.507 & 0.487 & 0.377 & 0.486 & 0.467 & 0.481 & 0.365 & 0.208 \\
+ & Fault weight & 0.020 & 0.010 & 0.044 & 0.279 & --- & --- & 0.193 & 0.229 & 0.250 & --- \\
 \midrule
-All assays ($\sigma{=}2.0$, 45\%) & ARI retention & 0.482 & \textbf{0.593} & 0.475 & 0.503 & 0.500 & 0.479 & 0.430 & 0.477 & 0.494 & 0.443 \\
- & $-\log_{10}p_{\mathrm{asymp}}$ & 1.978 & 1.999 & 1.789 & 1.930 & 1.887 & 2.134 & 2.526 & 2.268 & 1.723 & 1.721 \\
- & Fault weight & \textbf{0.018} & \textbf{0.003} & 0.035 & 0.333 & --- & --- & 0.200 & 0.266 & 0.306 & --- \\
+All views ($\sigma{=}2.0$, 45\%) & ARI retention & 0.772 & 0.804 & 0.812 & 0.752 & 0.603 & 0.712 & \textbf{0.836} & 0.702 & 0.527 & 0.482 \\
+ & GT ARI & 0.505 & 0.500 & \textbf{0.539} & 0.517 & 0.380 & 0.511 & 0.488 & 0.509 & 0.409 & 0.265 \\
+ & Fault weight & \textbf{0.025} & \textbf{0.012} & 0.054 & 0.279 & --- & --- & 0.201 & 0.237 & 0.247 & --- \\
 \midrule
-All assays ($\sigma{=}4.0$, 60\%) & ARI retention & 0.484 & \textbf{0.587} & 0.467 & 0.453 & 0.479 & 0.463 & 0.415 & 0.454 & 0.460 & 0.423 \\
- & $-\log_{10}p_{\mathrm{asymp}}$ & 1.985 & 2.021 & 1.770 & 1.994 & 1.811 & 2.034 & 2.520 & 2.233 & 1.797 & 1.684 \\
- & Fault weight & \textbf{0.012} & \textbf{0.002} & 0.024 & 0.333 & --- & --- & 0.190 & 0.264 & 0.306 & --- \\
- & BH-FDR $q$ (vs.\ Null) & 0.010 & --- & 0.007 & 0.010 & 0.017 & 0.010 & 0.007 & 0.010 & 0.017 & 0.010 \\
+All views ($\sigma{=}4.0$, 60\%) & ARI retention & 0.757 & 0.806 & 0.810 & 0.742 & 0.601 & 0.733 & \textbf{0.842} & 0.682 & 0.500 & 0.468 \\
+ & GT ARI & 0.502 & 0.496 & \textbf{0.544} & 0.517 & 0.384 & 0.517 & 0.490 & 0.497 & 0.388 & 0.247 \\
+ & Fault weight & \textbf{0.020} & \textbf{0.009} & 0.044 & 0.279 & --- & --- & 0.195 & 0.236 & 0.247 & --- \\
+ & BH-FDR $q$ (DZ-PI GT) & 0.012 & 0.004 & --- & 0.004 & 0.006 & 0.006 & $1.4{\times}10^{-4}$ & $7.3{\times}10^{-6}$ & $7.2{\times}10^{-6}$ & $1.1{\times}10^{-6}$ \\
 \bottomrule
 \end{tabular}
 \end{table*}
