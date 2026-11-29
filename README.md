@@ -1,6 +1,6 @@
 # Paper 2 — CL-VSSC: Closed-Loop Proportional–Integral Feedback & Linear-Time Bipartite Spectral Control
 
-Standalone 9-page IEEE Transactions manuscript (100% self-contained control-theoretic & systems paper), complete A100 v2 + L4 v3 + A100-80GB v4 experimental bundles, Colab benchmark notebook, figure/table generator, and Chinese mastery / SJTU 816 defense guide.
+Standalone 9-page IEEE Transactions manuscript (100% self-contained control-theoretic & systems paper), complete Apple M1 Pro multi-view + NVIDIA A100/L4 CITE-seq v2--v4 experimental bundles, Colab benchmark notebook, figure/table generator, and Chinese mastery / SJTU 816 defense guide.
 
 - **Target Venues**: *IEEE Transactions on Cybernetics (TCYB)*, *IEEE Transactions on Neural Networks and Learning Systems (TNNLS)*, *IEEE TSMC: Systems*, or *Information Fusion*
 - **Public GitHub Repository**: [https://github.com/dashitongzhi/CL-VSSC](https://github.com/dashitongzhi/CL-VSSC)
