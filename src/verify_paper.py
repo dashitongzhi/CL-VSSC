@@ -143,6 +143,11 @@ def main() -> None:
     assert main_pdf.is_file() and root_pdf.is_file(), "Missing compiled Paper 2 PDF"
     h1, h2 = sha256(main_pdf), sha256(root_pdf)
     assert h1 == h2, f"PDF hash mismatch: {h1} vs {h2}"
+    from pypdf import PdfReader
+    main_pages = len(PdfReader(str(main_pdf)).pages)
+    supp_pages = len(PdfReader(str(supp_pdf)).pages)
+    assert main_pages == 9, f"Expected 9-page main.pdf, got {main_pages}"
+    assert supp_pages == 6, f"Expected 6-page supplementary.pdf, got {supp_pages}"
 
     for log_name in ("main.log", "supplementary.log"):
         log_text = (MS_DIR / log_name).read_text(errors="ignore")
@@ -341,6 +346,9 @@ def main() -> None:
         "0.331",
         "3.26 \\times 10^{-4}",
         "0.088",
+        "bootstrap-expanded",
+        "\\frac{r_b}{1 + r_b}",
+        "2{,}141",
     ]
     for tok in expected_tokens:
         assert tok in tex, f"Verified metric token {tok!r} missing from manuscript/main.tex"
@@ -350,7 +358,7 @@ def main() -> None:
     assert p_sum["prop1"]["fp64_max_eig_err"] < 1e-13, p_sum["prop1"]
     assert p_sum["prop2_prop3"]["all_bounds_satisfied"] is True, p_sum["prop2_prop3"]
     assert p_sum["prop2_prop3"]["non_vacuous_dk2_count"] == 175, p_sum["prop2_prop3"]
-    assert p_sum["prop2_prop3"]["non_vacuous_prop3_cf_count"] == 94, p_sum["prop2_prop3"]
+    assert p_sum["prop2_prop3"]["non_vacuous_prop3_cf_count"] == 160, p_sum["prop2_prop3"]
     assert p_sum["prop2_prop3"]["sigma4_means"]["Smooth PI"]["b_prop3_cf"] < 2.0, p_sum["prop2_prop3"]
     assert p_sum["prop2_prop3"]["sigma4_means"]["w/o Feedback"]["b_prop3_cf"] > 2.0, p_sum["prop2_prop3"]
     assert abs(p_sum["prop2_prop3"]["smooth_pi_prop2_mae_sig_ge_1"] - 0.0017) < 5e-4, p_sum["prop2_prop3"]
@@ -379,7 +387,9 @@ def main() -> None:
         "2.86\\times 10^{-15}",
         "0.0017",
         "175/175",
-        "94/175",
+        "160/175",
+        "140/140",
+        "1.0486",
         "2.44\\times 10^{-4}",
         "3.26\\times 10^{-4}",
         "0.0881",

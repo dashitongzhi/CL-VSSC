@@ -181,7 +181,8 @@ def run_prop23_bound_tightness() -> Tuple[pd.DataFrame, Dict[str, object]]:
                     w_b_prop2 = 1.0 / 3.0
                 else:
                     pred_log_ratio = -((1.0 + kappa_i) / tau) * (d_b - d_g)
-                    w_b_prop2 = float(min(1.0, np.exp(pred_log_ratio)))
+                    r_b = float(np.exp(pred_log_ratio))
+                    w_b_prop2 = float(r_b / (1.0 + r_b))
 
                 L_t, F_t, gap_t = _spectral_decomp_fp64(out["S"], c)
                 E = L_t - L_star

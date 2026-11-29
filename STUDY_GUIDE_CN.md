@@ -1,7 +1,7 @@
 # Paper 2 (`CL-VSSC` & `CL-VSSC-Anchor`) 控制理论精讲与上交 816 复试通关手册
 
-> **本目录定位**：纯粹独立的自动控制与大规模可扩展多模态谱聚类论文（**10 页** IEEE Transactions 长文，目标期刊：*IEEE TCYB* / *TNNLS* / *TSMC-S* / *Information Fusion*，以及**上海交通大学 816 自动控制原理研究生复试代表作**）。  
-> **配套论文终稿**：[`CL-VSSC_ClosedLoop_Control_IEEE.pdf`](CL-VSSC_ClosedLoop_Control_IEEE.pdf)（10 页主稿 [`manuscript/main.tex`](manuscript/main.tex) + 补充材料 [`CL-VSSC_Supplementary_IEEE.pdf`](CL-VSSC_Supplementary_IEEE.pdf)，30 篇已发表规范引用，完全独立基于 Stiefel 流形优化与在线反馈优化 OFO 立意，含张量化二分图最新顶刊对比；多期刊投稿套件与一键署名脚本见 [`SUBMISSION_GUIDE.md`](SUBMISSION_GUIDE.md) 及 [`submission/`](submission/)，公开仓库 [`https://github.com/dashitongzhi/CL-VSSC`](https://github.com/dashitongzhi/CL-VSSC)）。
+> **本目录定位**：纯粹独立的自动控制与大规模可扩展多模态谱聚类论文（**9 页** IEEE Transactions 长文，目标期刊：*IEEE TCYB* / *TNNLS* / *TSMC-S* / *Information Fusion*，以及**上海交通大学 816 自动控制原理研究生复试代表作**）。  
+> **配套论文终稿**：[`CL-VSSC_ClosedLoop_Control_IEEE.pdf`](CL-VSSC_ClosedLoop_Control_IEEE.pdf)（9 页主稿 [`manuscript/main.tex`](manuscript/main.tex) + 补充材料 [`CL-VSSC_Supplementary_IEEE.pdf`](CL-VSSC_Supplementary_IEEE.pdf)，30 篇已发表规范引用，完全独立基于 Stiefel 流形优化与在线反馈优化 OFO 立意，含张量化二分图最新顶刊对比；多期刊投稿套件与一键署名脚本见 [`SUBMISSION_GUIDE.md`](SUBMISSION_GUIDE.md) 及 [`submission/`](submission/)，公开仓库 [`https://github.com/dashitongzhi/CL-VSSC`](https://github.com/dashitongzhi/CL-VSSC)）。
 
 ---
 
@@ -44,11 +44,11 @@
 
 ### 2.3 双闭环协同稳定定理：ISS + Davis–Kahan $\sin\Theta$（Prop. 3 / Eq. 7）
 
-$$\|\sin\Theta(F^*, F_\infty)\|_F \le \frac{\sqrt{c}}{\Delta\lambda_c^* - \Delta_\infty} \left(\Delta_L \sum_{b \in \mathcal{B}} e^{-\frac{1+\kappa_I}{\tau}\Delta e_b} + \bar{\delta}_\mu + \bar{\delta}_{\mathrm{deg}}\right)$$
+$$\|\sin\Theta(F^*, F_\infty)\|_F \le \frac{\sqrt{c}}{\Delta\lambda_c^* - \Delta_\infty} \left(\Delta_L \sum_{b \in \mathcal{B}} \frac{r_b}{1+r_b} + \bar{\delta}_\mu + \bar{\delta}_{\mathrm{deg}}\right), \quad r_b = e^{-\frac{1+\kappa_I}{\tau}\Delta e_b}$$
 
 - **为什么说“双环非联手不可”？**
-  - **外环 PI 管分子**：把故障传感器注入的图拉普拉斯扰动 $\Delta_L$ 通过指数项 $e^{-\frac{1+\kappa_I}{\tau}\Delta e_b}$ 硬生生压缩到接近 `0`（如 `0.002` Null-SNR）；
-  - **内环对偶控制 $\mu(t)$ 管分母**：在正最小度解耦吸引域内经一阶局部 Lipschitz 线性化（含度变化余项 $\bar{\delta}_{\mathrm{deg}}$），EMA 状态更新使偏差满足局部 Sontag **输入-状态稳定性（ISS）近似**（收敛到终值误差球 $\Delta_\infty$），同时对偶修剪放大安全谱间隙 $\Delta\lambda_c^*$，扩大分母 $\Delta\lambda_c^* - \Delta_\infty$！两者配合双向约束特征子空间偏差（$c=4$ 基准 `175/175` 满足经验 $B_{\mathrm{DK,proj}}, B_{\mathrm{DK},2} < 2.0$，保守闭式 Eq. (7) 在 `94/175`、含 $\sigma\ge 1.0$ 全部 `20/20` PI 轨迹严格 `<2.0`）。
+  - **外环 PI 管分子**：由 $w_b^*/w_g^* = r_b$ 与单纯形可行域 $w_b^* + w_g^* \le 1$ 严格推得 $w_b^* \le \frac{r_b}{1+r_b}$（即使 $r_b=1$ 也有界于 $\tfrac{1}{2}$，大故障下渐近等价 $r_b$），将图拉普拉斯扰动 $\Delta_L$ 压缩到接近 `0`（如 `0.002` Null-SNR）；
+  - **内环对偶控制 $\mu(t)$ 管分母**：在正最小度解耦吸引域内经一阶局部 Lipschitz 线性化（含度变化余项 $\bar{\delta}_{\mathrm{deg}}$），EMA 状态更新使偏差满足局部 Sontag **输入-状态稳定性（ISS）近似**（收敛到终值误差球 $\Delta_\infty$），同时对偶修剪放大安全谱间隙 $\Delta\lambda_c^*$，扩大分母 $\Delta\lambda_c^* - \Delta_\infty$！两者配合双向约束特征子空间偏差（$c=4$ 基准 `175/175` 满足经验 $B_{\mathrm{DK,proj}}, B_{\mathrm{DK},2} < 2.0$，保守闭式 Eq. (7) 在 `160/175`、四大闭环控制器全 $\sigma\in[0,4]$ 共 `140/140` 轨迹严格 `<2.0`）。
 
 ---
 
@@ -72,7 +72,7 @@ $$\|\sin\Theta(F^*, F_\infty)\|_F \le \frac{\sqrt{c}}{\Delta\lambda_c^* - \Delta
    - 对持久阶跃型传感器故障，无记忆比例控制必须靠残留正误差维持抑制梯度，必然留下稳态静差（`BIC mRNA 0.031` vs PI `0.011`）。$(1-\beta_I)$ 起到抗积分饱和和有界稳态保障；硬死区（`0.14`）会在中等 SNR 差异（如 CITE-seq ADT 50% dropout）时令误差落在死区内部、使控制器彻底闭目锁死在 `0.500`。
 3. **Q3：如何向控制老师解释 Proposition 3（ISS + Davis–Kahan $\sin\Theta$ 界）的物理意义？**  
    - EMA 状态融合的 $(1-\eta_S)$ 收缩率保证输入干扰有界时误差收敛到有限终值球 $\Delta_\infty$（满足 Sontag ISS 定义）；结合 Davis–Kahan 子空间扰动定理，最终分型角度偏差取决于“故障通道残余加权干扰（分子）÷ 有效谱间隙（分母）”，所以外环 PI 用指数率压分子、内环 $\mu$ 扩分母，实现协同稳定。
-4. **Q4：Lyapunov 能量 $\mathcal{V}(t)$ 为什么在 10 个队列里只有 `OV` 是平的（`+0.004`）？**  
+4. **Q4：代理闭环能量监控器 $\mathcal{V}(t)$ 为什么在 10 个队列里只有 `OV` 是平的（`+0.004`）？**  
    - 所有 8 种主方法在 `OV` 队列上都未能找到显著生存划分（缺乏客观分子亚结构）。`V(t)` 没有靠虚假过拟合把能量强行压下去，说明它真实反映了闭环物理收敛状态，可做无监督“系统可聚类性实时诊断器”。
 5. **Q5：`Null-SNR PI` 虽然让重故障 ARI 提升 `+0.103`，却使干净 TCGA 显著从 `5/10` 降为 `3/10`，算翻车吗？**  
    - 不算翻车，这正是控制工程经典的 **Nominal Performance vs. Disturbance Rejection Pareto Trade-off**。通过列洗牌基准定标，系统会对低维但对部分干净样本有补充价值的 miRNA 权重压紧（`0.035–0.099`），从而把极端故障泄露再砍近 7 倍至 `0.002`。Paper 2 里 `Fig. 5(a)` 明确给出了按场景选型的量化准则。
@@ -89,5 +89,5 @@ $$\|\sin\Theta(F^*, F_\infty)\|_F \le \frac{\sqrt{c}}{\Delta\lambda_c^* - \Delta
    - **超大规模线性扩展与中途阶跃自愈（Fig. 6c–d，`scale_200k_v4.csv` & `fault_self_healing_200k_v4.csv`）**：在 `A100-SXM4-80GB` 上从 `GSE194122` 真实 `90,261` 细胞扩展至 `GSE194122-Expanded` `300,000` 细胞（$>100\text{k}$ 切换 `MiniBatchKMeans`），峰值显存呈 $\mathcal{O}(N^{0.9955})$ 严格线性增长（`594.8 MB -> 17,546.7 MB` Smooth PI；`300k` 耗时 `53.56 s` / Local PI `52.98 s`）。在 $N=200{,}000$ 规模下于 $t=10$ 注入中途阶跃 ADT 故障（$\sigma=3.0, 50\%$ 丢弃），`Smooth / Null-SNR / Local PI` 均在 **7 次迭代（`3.82 s / 5.20 s / 6.03 s`）内完成 90% 自愈**（`ARI` 分别为 `0.174 / 0.195 / 0.203`），而 `DZ-PI`（$\delta_{\mathrm{dz}}=0.14$）停滞在 `0.500`（`ARI 0.136`），复现了 Prop. 2 死区阻塞与 Prop. 3 小增益 ISS 结论。
 10. **Q10（命题 1–3 数值紧致性审计与单细胞多尺度统计检验，`results_v4/` Fig. S1 & Table S-II）**：
     - **Prop. 1 机器精度等价（`prop_1_gram_exactness_v4.csv`，96 组测试）**：覆盖 $n \in \{500, 1000, 2000, 4000\}$、$m \in \{64, 128, 256, 384\}$，`FP64` 下特征值最大绝对误差 `2.86e-15`、`\|\sin\Theta\|_F \le 4.14\times 10^{-13}`、视角切图恒等误差 `<= 9.77e-15`（`FP32` 下分别 `5.96e-7`、`2.19e-4`、`5.60e-6`）。
-    - **Props. 2–3 非空洞层级（`prop_bound_tightness_v4.csv`，175 组轨迹）**：3 视图 Stiefel 基准（$n=240, c=4, \Delta\lambda_c^*=0.707$）上，Smooth PI 稳态对数权重比精确贴合 Prop. 2 指数公式（$\sigma \ge 1.0$ 均值绝对误差 `MAE = 0.0017`），全部 `175/175` 轨迹严格满足经验非空洞上界 $B_{\mathrm{DK,proj}}, B_{\mathrm{DK},2} < \sqrt{c}=2.0$，保守闭式 Eq. (7) 在 `94/175` 轨迹（含 $\sigma \ge 1.0$ 全部 `20/20` PI 轨迹）严格 $< 2.0$（$\sigma=4.0$ 时 Smooth PI 实测 $\|\sin\Theta\|_F = 0.0282 \le B_{\mathrm{DK,proj}}=0.0629 \le B_{\mathrm{DK},2}=1.030 \le B_{\mathrm{Prop3,CF}}=1.049$，无反馈基线则为 `0.1803` 且闭式退化至 `4.756` 空泛）。
+    - **Props. 2–3 非空洞层级（`prop_bound_tightness_v4.csv`，175 组轨迹）**：3 视图 Stiefel 基准（$n=240, c=4, \Delta\lambda_c^*=0.707$）上，Smooth PI 稳态对数权重比精确贴合 Prop. 2 指数公式（$\sigma \ge 1.0$ 均值绝对误差 `MAE = 0.0017`），全部 `175/175` 轨迹严格满足经验非空洞上界 $B_{\mathrm{DK,proj}}, B_{\mathrm{DK},2} < \sqrt{c}=2.0$，基于精确单纯形恒等式 $w_b^* \le r_b/(1+r_b)$ 的保守闭式 Eq. (7) 在 `160/175` 轨迹（四大闭环控制器全部 `140/140` 轨迹，相对无反馈 `20/35`）严格 $< 2.0$（$\sigma=4.0$ 时 Smooth PI 实测 $\|\sin\Theta\|_F = 0.0282 \le B_{\mathrm{DK,proj}}=0.0629 \le B_{\mathrm{DK},2}=1.030 \le B_{\mathrm{Prop3,CF}}=1.0486$，无反馈基线则为 `0.1803` 且闭式退化至 `4.756` 空泛）。
     - **CITE-seq 多尺度与 10 种子 200k L4 独立配对 Wilcoxon + BH-FDR（`sc_statistical_rigor_v4.csv` 57 条记录 & `gpu_200k_multiseed_tightness_v5.csv` 60 条记录）**：`BMMC-10k` 双向 RNA/ADT 故障共 `n=12` 次配对中，`CL-VSSC-Anchor` 对 `Seurat-WNN`/`DZ-PI`/`w/o FB` 实现 `12/12` 故障权重压制全胜（`p = 2.44e-4`, BH-FDR `q = 3.26e-4`；对同尺度 `Attention-MOAE` `6/12`, `q = 0.088`）；最坏模态 ARI（`min_v ARI_v`, `n=6`）以 `6/6` 战胜 `DZ-PI`/`w/o FB`（`p = 0.0156`；对 `Attention-MOAE`/`Subtype-GAN` 为 `0/6`）；合并 `10k + 200k` `n=8` 次 ADT 故障运行取得 `8/8` 全胜（`p = q = 3.91e-3`）。进一步在独立 `NVIDIA L4`（`23 GB`，`torch 2.14.1+cu130`）运行 `10` 种子 $N=200{,}000$ 中途阶跃故障审计（`27.0–27.8 s`，峰值显存 $\le 10.91\text{ GB}$），三大自适应 PI 在 `10/10` 种子全部 `7` 步自愈（Smooth PI `ARI = 0.188 +- 0.009`、Null-SNR PI `w_ADT = 0.255 +- 0.007` & `dL2 = 0.630`、Local PI `||sin Theta_45||_F = 5.853`），全 `24` 组配对单侧 Wilcoxon 均 `10/10` 全胜（`p = q = 9.77e-4`），且在 `10/10` 种子实测缩小 $\|L-L^*\|_2$ 与 $\|\sin\Theta_{45}\|_F$（注：$c=45$ 下 $\Delta\lambda_{45}^*\approx 0.0023 \ll \Delta_2 \approx 0.63$ 令经典 Weyl 先验间隙条件 `0/50` 不成立，故 `200k` 检验经验子空间收敛、非空洞 Weyl 紧致性由 $c=4$ 基准验证）。

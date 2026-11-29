@@ -7,23 +7,23 @@
 \setlength{\tabcolsep}{3.0pt}
 \begin{tabular}{llcccccc}
 \toprule
-\multicolumn{8}{c}{\textbf{Part A: Prop.~3 Spectral ISS \& Davis--Kahan ($\Delta\lambda_c^* = 0.707$; 175/175 Empirical $B_{\mathrm{DK},2}<2.0$; 94/175 Closed-Form Eq.~(7) $<2.0$)}} \\
+\multicolumn{8}{c}{\textbf{Part A: Prop.~3 Spectral ISS \& Davis--Kahan ($\Delta\lambda_c^* = 0.707$; 175/175 Empirical $B_{\mathrm{DK},2}<2.0$; 160/175 Closed-Form Eq.~(7) $<2.0$)}} \\
 \midrule
 Fault Level & Controller & $w_{\mathrm{corr}}$ & $\Delta_2 {=} \|L{-}L^*\|_2$ & $\|\sin\Theta\|_F$ & $B_{\mathrm{DK,proj}}$ & $B_{\mathrm{DK},2}$ & Eq.~(7) $B_{\mathrm{Prop3,CF}}$ \\
 \midrule
-$\sigma{=}0.5$ (7.5\% drop) & Smooth PI & 0.2220 & 0.1581 & 0.0181 & 0.0341 & 0.5758 & 2.5274$^\ddagger$ \\
- & Null-SNR PI & 0.2220 & 0.1582 & 0.0181 & 0.0341 & 0.5765 & 2.5294$^\ddagger$ \\
- & DZ-PI & 0.3333 & 0.1259 & 0.0200 & 0.0358 & 0.4338 & 5.2907$^\ddagger$ \\
+$\sigma{=}0.5$ (7.5\% drop) & Smooth PI & 0.2220 & 0.1581 & 0.0181 & 0.0341 & 0.5758 & 1.6699 \\
+ & Null-SNR PI & 0.2220 & 0.1582 & 0.0181 & 0.0341 & 0.5765 & 1.6713 \\
+ & DZ-PI & 0.3333 & 0.1259 & 0.0200 & 0.0358 & 0.4338 & 1.8107 \\
  & w/o Feedback & 0.3333 & 0.1259 & 0.0200 & 0.0358 & 0.4338 & 1.2901 \\
 \midrule
-$\sigma{=}2.0$ (30\% drop) & Smooth PI & 0.0151 & 0.2361 & 0.0293 & 0.0681 & 1.0034 & 1.1088 \\
- & Null-SNR PI & 0.0029 & 0.2365 & 0.0282 & 0.0624 & 1.0054 & 1.0250 \\
- & DZ-PI & 0.0381 & 0.2345 & 0.0307 & 0.0765 & 0.9929 & 1.2806 \\
+$\sigma{=}2.0$ (30\% drop) & Smooth PI & 0.0151 & 0.2361 & 0.0293 & 0.0681 & 1.0034 & 1.1051 \\
+ & Null-SNR PI & 0.0029 & 0.2365 & 0.0282 & 0.0624 & 1.0054 & 1.0248 \\
+ & DZ-PI & 0.0381 & 0.2345 & 0.0307 & 0.0765 & 0.9929 & 1.2544 \\
  & w/o Feedback & 0.3333 & 0.2306 & 0.1397 & 0.4732 & 0.9682 & 2.1900$^\ddagger$ \\
 \midrule
-$\sigma{=}4.0$ (60\% drop) & Smooth PI & 0.0016 & 0.2402 & 0.0282 & 0.0629 & 1.0299 & 1.0487 \\
+$\sigma{=}4.0$ (60\% drop) & Smooth PI & 0.0016 & 0.2402 & 0.0282 & 0.0629 & 1.0299 & 1.0486 \\
  & Null-SNR PI & 0.0001 & 0.2402 & 0.0282 & 0.0627 & 1.0301 & 1.0308 \\
- & DZ-PI & 0.0042 & 0.2406 & 0.0285 & 0.0649 & 1.0325 & 1.0814 \\
+ & DZ-PI & 0.0042 & 0.2406 & 0.0285 & 0.0649 & 1.0325 & 1.0810 \\
  & w/o Feedback & 0.3333 & 0.2848 & 0.1803 & 1.0519 & 1.3516 & 4.7556$^\ddagger$ \\
 \midrule
 \multicolumn{8}{c}{\textbf{Part B: Multi-Scale \& Standalone 200k (10-Seed L4) CITE-seq Paired One-Sided Wilcoxon Tests}} \\

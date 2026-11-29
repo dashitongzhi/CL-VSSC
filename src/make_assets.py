@@ -1375,7 +1375,7 @@ def write_p2_supplementary_tables(
         r"Seurat-WNN \cite{hao2021seuratv4} & Local $k$-NN ratio weights & $\mathcal{O}(V n^2 \log n)$ & $\mathcal{O}(V n k)$ & No integral memory or dual pruning \\",
         r"LMVSC \cite{kang2020lmvsc} & Static anchor subspace fusion & $\mathcal{O}(n m^2 + m^3)$ & $\mathcal{O}(V n m)$ & Linear-time open loop; uniform fusion \\",
         r"\midrule",
-        r"CL-VSSC (Dense) & Stiefel + PI + dual $\mu(t)$ & $\mathcal{O}(T(n^3 + \sum_v n d_v r))$ & $\mathcal{O}(V n^2)$ & Exact ISS / DK ($T{=}45$, $t_{\mathrm{warm}}{=}15$) \\",
+        r"CL-VSSC (Dense) & Stiefel + PI + dual $\mu(t)$ & $\mathcal{O}(T(n^3 + \sum_v n d_v r))$ & $\mathcal{O}(V n^2)$ & Local ISS / DK ($T{=}45$, $t_{\mathrm{warm}}{=}15$) \\",
         r"CL-VSSC-Anchor & Gram + Local/Null PI + $\mu(t)$ & $\mathcal{O}(T(nm^2 + \sum_v n d_v r))$ & $\mathcal{O}(Vnm + \sum_v nd_v)$ & Exact Prop.~1 ($\mathcal{O}(N^{0.996})$ VRAM) \\",
         r"\bottomrule",
         r"\end{tabular}",
