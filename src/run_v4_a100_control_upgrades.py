@@ -320,7 +320,7 @@ def _make_expanded_cohort(
     target_n: int,
     seed: int = 123,
 ) -> Tuple[List[np.ndarray], np.ndarray]:
-    """Stratified manifold-jittered expansion from GSE194122 (90,261 real cells) to N >= 150k."""
+    """Uniform bootstrap resampling with replacement plus feature-wise N(0, 0.05*sigma_j) jitter from GSE194122 (90,261 real cells) to N >= 150k."""
     rng = np.random.default_rng(seed + target_n)
     n_base = len(y_base)
     idx = rng.choice(n_base, size=target_n, replace=True)

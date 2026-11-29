@@ -418,7 +418,7 @@ def run_subtype_gan(
                 opt_g.zero_grad()
                 z = gen.encode(xb)
                 recons = gen.decode(z)
-                rec_loss = sum(F_nn.mse_loss(rh, x_v) for rh, x_v in zip(recons, xb))
+                rec_loss = sum((rh - x_v).pow(2).sum(dim=1).mean() for rh, x_v in zip(recons, xb))
                 adv_loss = bce(disc(z), torch.ones((len(idx), 1), device=dev))
                 loss_g = rec_loss + 0.05 * adv_loss
                 loss_g.backward()
@@ -496,7 +496,7 @@ def run_attention_moae(
                 xb = [x[idx] for x in X_list]
                 opt.zero_grad()
                 _, recons, _ = model(xb)
-                loss = sum(F_nn.mse_loss(rh, x_v) for rh, x_v in zip(recons, xb))
+                loss = sum((rh - x_v).pow(2).sum(dim=1).mean() for rh, x_v in zip(recons, xb))
                 loss.backward()
                 opt.step()
 

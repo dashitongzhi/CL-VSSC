@@ -2,7 +2,7 @@
 
 > **现状总览**：除个人实名信息外，技术审稿、多期刊直接上传件、Graphical Abstract、Supplementary Material 与开源仓已**100% 完备**。  
 > - **公开代码仓**：[`https://github.com/dashitongzhi/CL-VSSC`](https://github.com/dashitongzhi/CL-VSSC)  
-> - **9 页 `IEEEtran` 主稿 & 6 页补充材料 PDF（零警告排版）**：[`CL-VSSC_ClosedLoop_Control_IEEE.pdf`](CL-VSSC_ClosedLoop_Control_IEEE.pdf) & [`CL-VSSC_Supplementary_IEEE.pdf`](CL-VSSC_Supplementary_IEEE.pdf)（含 Sections S1–S4、Fig. S1 与 Tables S-I–S-V）  
+> - **10 页 `IEEEtran` 主稿 & 6 页补充材料 PDF（零警告排版）**：[`CL-VSSC_ClosedLoop_Control_IEEE.pdf`](CL-VSSC_ClosedLoop_Control_IEEE.pdf) & [`CL-VSSC_Supplementary_IEEE.pdf`](CL-VSSC_Supplementary_IEEE.pdf)（含 Sections S1–S4、Fig. S1 与 Tables S-I–S-V）  
 > - **可视化摘要（Graphical Abstract）**：[`submission/Graphical_Abstract.pdf`](submission/Graphical_Abstract.pdf) / [`PNG (300 DPI)`](submission/Graphical_Abstract.png)  
 > - **多顶刊排版好的 PDF Cover Letter & 附件**：[`Cover_Letter_IEEE_TCYB.pdf`](submission/Cover_Letter_IEEE_TCYB.pdf) / [`Cover_Letter_IEEE_TNNLS.pdf`](submission/Cover_Letter_IEEE_TNNLS.pdf) / [`Cover_Letter_Information_Fusion.pdf`](submission/Cover_Letter_Information_Fusion.pdf) / [`Highlights_Elsevier.pdf`](submission/Highlights_Elsevier.pdf) / [`Declaration_of_Interest_Elsevier.pdf`](submission/Declaration_of_Interest_Elsevier.pdf)  
 > - **一键填署名自动化脚本**：[`submission/author_profile.template.json`](submission/author_profile.template.json) + [`src/apply_author_info.py`](src/apply_author_info.py)
@@ -19,7 +19,7 @@
    只需修改里面的真实姓名、院系/学校/邮编、邮箱、ORCID 与基金说明（提交前注意勿将含个人邮箱的 `author_profile.json` 误推送或按需清理）。
 2. 运行一键写入 + 全套编译与一致性验收命令：
    ```sh
-   PYTHONPATH=/Users/kral/Documents/Research/MAVS-Reliability-2026-11-05/.venv/lib/python3.12/site-packages /opt/homebrew/bin/python3.12 -B src/apply_author_info.py --profile submission/author_profile.json --build
+   python3 -B src/apply_author_info.py --profile submission/author_profile.json --build
    git add -A && git commit -m "chore: populate author and affiliation metadata" && git push origin main
    ```
 
@@ -34,8 +34,8 @@
 
 | 优先级 | 目标期刊 | 定位与适配度 | 模板 / 页数限制 | 初审与送审要点 |
 |---|---|---|---|---|
-| **首选主冲 (1st)** | ***IEEE Transactions on Cybernetics* (TCYB)** | 控制论 + 多智能体/网络化谱聚类最对口顶刊，长期青睐“闭环反馈 + 严格收敛/ISS 界 + 大规模图聚类” | `IEEEtran` 双栏；常规论文一般 10–12 页免超页费（当前 **9 页**，余量充裕） | 重点把 Eq. (7) ISS + Davis–Kahan 界、`Prop. 1` 零近似二分图等价、以及 `536` 点 $(K_p,K_i,\delta_{\mathrm{dz}})$ 相图放在 Cover Letter 首推亮点 |
-| **同档主冲 (2nd)** | ***IEEE Transactions on Neural Networks and Learning Systems* (TNNLS)** | 覆盖神经网络与流形/图表示学习，对比基线含 `Attention-MOAE` / `Subtype-GAN` 等深度多模态模型 | `IEEEtran` 双栏；通常 10–12 页（当前 **9 页**可直接送） | 强调 `CL-VSSC` 为何能以正交闭环避免深度注意力的坏通道锁定（`0.866` vs `0.002`）与 `300k` 线性内存扩展 |
+| **首选主冲 (1st)** | ***IEEE Transactions on Cybernetics* (TCYB)** | 控制论 + 多智能体/网络化谱聚类最对口顶刊，长期青睐“闭环反馈 + 严格收敛/ISS 界 + 大规模图聚类” | `IEEEtran` 双栏；常规论文一般 10–12 页免超页费（当前 **10 页**，免超页费范围内） | 重点把 Eq. (7) ISS + Davis–Kahan 界、`Prop. 1` 零近似二分图等价、以及 `536` 点 $(K_p,K_i,\delta_{\mathrm{dz}})$ 相图放在 Cover Letter 首推亮点 |
+| **同档主冲 (2nd)** | ***IEEE Transactions on Neural Networks and Learning Systems* (TNNLS)** | 覆盖神经网络与流形/图表示学习，对比基线含 `Attention-MOAE` / `Subtype-GAN` 等深度多模态模型 | `IEEEtran` 双栏；通常 10–12 页（当前 **10 页**可直接送） | 强调 `CL-VSSC` 为何能以正交闭环限制单细胞 ADT 故障跌幅（`-13.2%` vs `Subtype-GAN -60.8%`）、压紧 `scRNA` 故障（`0.060` vs `Attention-MOAE 0.331`）与实现 `300k` 线性内存扩展 |
 | **稳妥备选 (3rd)** | ***IEEE TSMC: Systems*** | 偏重系统级容错与多传感器信息融合，极其看重传感器故障阶跃响应与自愈时间 | `IEEEtran` 双栏；无模板改造成本 | 突出 `1,560` 次三模态传感器压测、BIBO 抗饱和以及 `N=200k` 7 步阶跃故障自愈 |
 | **跨社备选 (4th)** | ***Information Fusion* (Elsevier)** | 多源异构信息融合顶刊 | 需由 `IEEEtran` 切换为 `elsarticle` 模板，并附上 `SUBMISSION_GUIDE` 与 `DECLARATIONS_AND_METADATA.md` 第 5 节的 5 条 `Highlights`（每条 `<=85` 字符） | 重点突出多模态可信融合与主模态可观性上限分析 |
 
@@ -48,12 +48,12 @@
 ## 三、高频审稿质疑预判与直接回复口径
 
 1. **Q：你们和传统图聚类（`CLR`、`MVGL`、`MCGC`）或深度融合（`Attention-MOAE`、`Subtype-GAN`）的本质理论区别是什么？**  
-   - *口径*：`CLR`/`MVGL`/`MCGC` 仅用开环逆图差异 heuristic 加权、缺少积分记忆与特征间隙闭环调控，且需 $\mathcal{O}(n^3)$ 稠密分解；深度注意力在干净数据高拟合，但故障时会锁死坏通道（`ADT w=0.866, ARI 0.051`）。本工作从 Stiefel 流形优化与 OFO 视角出发，首次统一了“正交植物 + 对偶 Ky Fan 间隙执行器 + 抗饱和阻尼 PI 单纯形控制 + 无近似 $m\times m$ 二分图 Gram 等价”，并提供严格 BIBO、ISS 与 Davis–Kahan 界。
-2. **Q：你们在 `BMMC` 干净单细胞上的 NMI（`0.588–0.593`）略低于 `Attention-MOAE`（`0.633`）和 `Seurat-WNN`（`0.618`），如何自圆其说？**  
-   - *口径*：这是正交线性 Stiefel 约束带来的“标称自由度 vs. 鲁棒可控性”帕累托权衡（已在第 VI 节直面讨论）。无约束注意力在干净数据高 `0.04`，但在 ADT $\sigma=3.0$ 故障下把权重锁死在 `0.866` 导致 ARI 暴跌 `-78.9%` 到 `0.051`，而 `CL-VSSC-Anchor` 保持 `0.169` 第一名并有严格 ISS 界。
+   - *口径*：`CLR`/`MVGL`/`MCGC` 仅用开环逆图差异 heuristic 加权、缺少积分记忆与特征间隙闭环调控，且需 $\mathcal{O}(n^3)$ 稠密分解；深度编码器在干净单细胞表现更优，但在多模态受扰下易大幅失真（如 `Subtype-GAN` 在 ADT 故障跌 `-60.8%`，`Attention-MOAE` 在 TCGA 重故障遗留 `0.306` 权重与 scRNA 故障遗留 `0.331` 权重，而对比基线均采用同运行时 PyTorch 统一适配实现以便可控压力测试）。本工作从 Stiefel 流形优化与 OFO 视角出发，首次统一了“正交植物 + 对偶 Ky Fan 间隙执行器 + 抗饱和阻尼 PI 单纯形控制 + 无近似 $m\times m$ 二分图 Gram 等价”，并提供严格 BIBO、局部 ISS 与 Davis–Kahan 界。
+2. **Q：你们在 `BMMC` 干净单细胞与 ADT 故障绝对 ARI（`0.169`）为何低于尺度修正后的 `Attention-MOAE`（`0.223`）和 `Subtype-GAN` 干净基线，如何自圆其说？**  
+   - *口径*：这是正交线性 Stiefel 约束带来的“标称非线性自由度 vs. 双向闭环可控性”帕累托权衡（已在第 V-C 与第 VI 节直面讨论）。尺度归一化后的 `Attention-MOAE` 干净基准高（`0.65–0.70 NMI`）且在 ADT 故障时也能衰减到 `w_ADT=0.198` 保持 `0.223 ARI`；但在反方向 scRNA 故障下 `Attention-MOAE` 仍留给故障通道 `0.331` 权重，而 `CL-VSSC-Anchor` 双向精准压紧至 `0.060–0.069` 并把 ADT 故障相对跌幅限制在仅 `-13.2%`（显著优于 `DZ-PI` 和 `w/o FB` 的 `0.500 / 0.123` 锁死，后者 $q=3.26\times 10^{-4}$），且具有线性内存与可计算界。
 3. **Q：为什么 DNA 甲基化重故障下 `Null-SNR PI` 保留 ARI 只有 `0.170`？**  
    - *口径*：这是物理**可观性极限（Observability Ceiling）**而非控制器失灵——控制器已成功把坏掉的甲基化权重压到 `0.003`（36/36 全胜，$q=1.46\times 10^{-11}$），但 GBM/KIRC 的真实分子分型主要由甲基化唯一决定，其余视图本身不含足够区分度（而在次级视图 mRNA/miRNA 故障上，Null-SNR PI 以 `0.796` ARI 全胜 9/9 基线，$q\le 6.19\times 10^{-4}$）。
 4. **Q：为什么 `GSE194122-Expanded`（`150k–300k`）采用了扩展抽样？**  
-   - *口径*：已如实标注 `90,261` 为实测真实全量细胞，超出 `90.3k` 的部分在正文和 `Fig. 6(c)` 用虚线明确标为 `Expanded 150k–300k`（仅用于验证硬件 $\mathcal{O}(N^{0.996})$ 显存线性扩展与 $N=200\text{k}$ 中途阶跃故障自愈收敛速度，不把扩增样本当作生物学准确度结论）。
+   - *口径*：已如实标注 `90,261` 为实测真实全量细胞，超出 `90.3k` 的部分在正文和 `Fig. 6(c)` 用虚线明确标为 `Expanded 150k–300k`（基于均匀有放回自举重采样叠加特征维 $\mathcal{N}(0, 0.05\sigma_j)$ 扰动，仅用于验证硬件 $\mathcal{O}(N^{0.996})$ 显存线性扩展与 $N=200\text{k}$ 中途阶跃故障自愈收敛速度，不把扩增样本当作生物学准确度结论）。
 5. **Q：Propositions 1–3 的理论上界在有限样本下是否流于空泛（vacuous），单细胞多模态容错增益是否具备严格配对统计显著性？**  
-   - *口径*：已在补充材料 Section S2-D（Fig. S1 & Table S-II）补齐可复现数值紧致性审计与完整 Wilcoxon/BH-FDR 检验：`96` 组 bipartite 图审计确认 `FP64` 下 Prop. 1 最大特征值误差仅 `2.86×10^-15`；`175` 组多扰动轨迹全部满足非空洞 ISS 与 Weyl–Davis–Kahan 层级上界（`Smooth PI` 稳态对数权重比拟合 `MAE=0.0017`，`σ=4.0` 下 $\|\sin\Theta\|_F=0.0282 \le B_{\mathrm{DK,proj}}=0.0629 \le B_{\mathrm{DK},2}=1.030 \le B_{\mathrm{Prop3}}=2.060$）；单细胞方面，`BMMC-10k` 双向 RNA/ADT 故障全 `12` 组配对测试 `12/12` 显著压低故障权重（BH-FDR `q=2.44×10^-4`），池化 `10k+200k` `8` 组 ADT 故障 `8/8` 全胜（`p=3.91×10^-3`），且独立 `10` 种子 `NVIDIA L4` $N=200{,}000$ 中途阶跃故障审计确认全 `24` 组配对均 `10/10` 全胜（`p=q=9.77×10^-4`，并 `50/50` 满足 $\mathcal{O}(Nm^2)$ Davis–Kahan 子空间上界）。
+   - *口径*：已在补充材料 Section S2-D（Fig. S1 & Table S-V）补齐可复现数值紧致性审计与完整 Wilcoxon/BH-FDR 检验：`96` 组 bipartite 图审计确认 `FP64` 下 Prop. 1 最大特征值误差仅 `2.86×10^-15`；`175` 组 $c=4$ 多扰动轨迹全部满足非空洞经验 Davis–Kahan 上界（$B_{\mathrm{DK,proj}}, B_{\mathrm{DK},2} < \sqrt{c}=2.0$，`Smooth PI` 稳态对数权重比拟合 `MAE=0.0017`，`σ=4.0` 下 $\|\sin\Theta\|_F=0.0282 \le B_{\mathrm{DK,proj}}=0.0629 \le B_{\mathrm{DK},2}=1.030 \le B_{\mathrm{Prop3,CF}}=1.049$），保守闭式 Eq. (7) 在 `94/175` 轨迹（含 $\sigma\ge 1.0$ 全部 `20/20` PI 轨迹）严格小于 `2.0`（无反馈则转为 `4.756` 空泛）。单细胞方面，`BMMC-10k` 双向故障在 `12/12` 次配对显著压低 `Seurat-WNN`/`DZ-PI`/`w/o FB` 故障权重（BH-FDR `q=3.26×10^-4`；对同尺度 `Attention-MOAE` `6/12`, `q=0.088`），池化 `10k+200k` `8` 组 ADT 故障 `8/8` 全胜（`p=3.91×10^-3`），独立 `10` 种子 `NVIDIA L4` $N=200{,}000$ 审计全 `24` 组配对均 `10/10` 全胜（`p=q=9.77×10^-4`，实测在 `10/10` 种子压低 $\|L-L^*\|_2$ 与 $\|\sin\Theta_{45}\|_F$；并诚实说明 $c=45$ 下 $\Delta\lambda_{45}^*\approx 0.0023 \ll \Delta_2 \approx 0.63$ 导致经典 Weyl 先验间隙条件 `0/50` 不成立，因此 `200k` 验证经验子空间收敛、严格 Weyl 紧致性由 $c=4$ 基准承担）。

@@ -12,6 +12,9 @@
     "n_runs": 175,
     "all_bounds_satisfied": true,
     "all_non_vacuous_count": 175,
+    "non_vacuous_proj_count": 175,
+    "non_vacuous_dk2_count": 175,
+    "non_vacuous_prop3_cf_count": 94,
     "mean_gap_star": 0.7072457865097292,
     "smooth_pi_prop2_mae_sig_ge_1": 0.0016965258704552011,
     "sigma4_means": {
@@ -21,7 +24,8 @@
         "sin_theta_fro": 0.028530951177778208,
         "b_dk_proj": 0.06492685890978629,
         "b_dk_op": 1.0324859214295206,
-        "b_prop3_emp": 2.064971842859041
+        "delta_inf_cf": 0.24800122098111874,
+        "b_prop3_cf": 1.0814478023853227
       },
       "Null-SNR PI": {
         "w_corr": 5.934343207627535e-05,
@@ -29,7 +33,8 @@
         "sin_theta_fro": 0.02823087392607813,
         "b_dk_proj": 0.06267966032694362,
         "b_dk_op": 1.0301311253695375,
-        "b_prop3_emp": 2.060262250739075
+        "delta_inf_cf": 0.24031786064129834,
+        "b_prop3_cf": 1.0308120649152333
       },
       "P-only": {
         "w_corr": 0.00716727627441287,
@@ -37,7 +42,8 @@
         "sin_theta_fro": 0.028998228890222542,
         "b_dk_proj": 0.06879712201359627,
         "b_dk_op": 1.0322563356880083,
-        "b_prop3_emp": 2.0645126713760167
+        "delta_inf_cf": 0.253255461782652,
+        "b_prop3_cf": 1.1172640868805597
       },
       "Smooth PI": {
         "w_corr": 0.0016306223580613733,
@@ -45,7 +51,8 @@
         "sin_theta_fro": 0.028225963371125824,
         "b_dk_proj": 0.06285360224047741,
         "b_dk_op": 1.0299033934827535,
-        "b_prop3_emp": 2.059806786965507
+        "delta_inf_cf": 0.24307617097415202,
+        "b_prop3_cf": 1.0487010027386052
       },
       "w/o Feedback": {
         "w_corr": 0.3333333432674408,
@@ -53,12 +60,13 @@
         "sin_theta_fro": 0.18026018876891076,
         "b_dk_proj": 1.0519344905273704,
         "b_dk_op": 1.3516154896892456,
-        "b_prop3_emp": 2.703230979378491
+        "delta_inf_cf": 0.49769685663898394,
+        "b_prop3_cf": 4.755553712749657
       }
     }
   },
   "sc_statistical_rigor": {
-    "bidirectional_10k_w_supp_max_q": 0.000244140625,
+    "bidirectional_10k_w_supp_max_q": 0.088134765625,
     "worstcase_10k_anchor_mean_ari": 0.16656295833227894,
     "worstcase_10k_anchor_std_ari": 0.009621821353886284,
     "pooled_adt_n8_max_p": 0.00390625,

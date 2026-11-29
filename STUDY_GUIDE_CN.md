@@ -1,7 +1,7 @@
 # Paper 2 (`CL-VSSC` & `CL-VSSC-Anchor`) 控制理论精讲与上交 816 复试通关手册
 
-> **本目录定位**：纯粹独立的自动控制与大规模可扩展多模态谱聚类论文（**9 页** IEEE Transactions 长文，目标期刊：*IEEE TCYB* / *TNNLS* / *TSMC-S* / *Information Fusion*，以及**上海交通大学 816 自动控制原理研究生复试代表作**）。  
-> **配套论文终稿**：[`CL-VSSC_ClosedLoop_Control_IEEE.pdf`](CL-VSSC_ClosedLoop_Control_IEEE.pdf)（9 页主稿 [`manuscript/main.tex`](manuscript/main.tex) + 补充材料 [`CL-VSSC_Supplementary_IEEE.pdf`](CL-VSSC_Supplementary_IEEE.pdf)，30 篇已发表规范引用，完全独立基于 Stiefel 流形优化与在线反馈优化 OFO 立意，含张量化二分图最新顶刊对比；多期刊投稿套件与一键署名脚本见 [`SUBMISSION_GUIDE.md`](SUBMISSION_GUIDE.md) 及 [`submission/`](submission/)，公开仓库 [`https://github.com/dashitongzhi/CL-VSSC`](https://github.com/dashitongzhi/CL-VSSC)）。
+> **本目录定位**：纯粹独立的自动控制与大规模可扩展多模态谱聚类论文（**10 页** IEEE Transactions 长文，目标期刊：*IEEE TCYB* / *TNNLS* / *TSMC-S* / *Information Fusion*，以及**上海交通大学 816 自动控制原理研究生复试代表作**）。  
+> **配套论文终稿**：[`CL-VSSC_ClosedLoop_Control_IEEE.pdf`](CL-VSSC_ClosedLoop_Control_IEEE.pdf)（10 页主稿 [`manuscript/main.tex`](manuscript/main.tex) + 补充材料 [`CL-VSSC_Supplementary_IEEE.pdf`](CL-VSSC_Supplementary_IEEE.pdf)，30 篇已发表规范引用，完全独立基于 Stiefel 流形优化与在线反馈优化 OFO 立意，含张量化二分图最新顶刊对比；多期刊投稿套件与一键署名脚本见 [`SUBMISSION_GUIDE.md`](SUBMISSION_GUIDE.md) 及 [`submission/`](submission/)，公开仓库 [`https://github.com/dashitongzhi/CL-VSSC`](https://github.com/dashitongzhi/CL-VSSC)）。
 
 ---
 
@@ -19,7 +19,7 @@
      $$I_v(t+1) = (1-\beta_I) I_v(t) + \beta_I d_v(t), \quad w_v(t+1) = \frac{w_v(t)^{1-\eta_w}\exp\!\left(-\frac{\eta_w}{\tau}\bar{u}_v(t+1)\right)}{\sum_{j=1}^V w_j(t)^{1-\eta_w}\exp\!\left(-\frac{\eta_w}{\tau}\bar{u}_j(t+1)\right)}$$
      - $(1-\beta_I)$ 泄露因子（$\beta_I=0.40$）等价于**抗积分饱和（Anti-Windup）与 BIBO 一阶低通滤波**：满足 $0 \le I_v(t) \le \max_{0 \le s < t} d_v(s)$，避免初期基底未稳定时的瞬态尖峰把积分器锁死，同时稳态严格收敛到 $I_v^* = d_v^*$；
      - $\delta_{\mathrm{dz}} = 0$ 平滑连续控制（**Smooth PI**）消除了硬死区控制盲区。
-   - **李雅普诺夫型内部能量监控（Eq. 6）**：$\mathcal{V}(t)$ 耦合加权重构残差、对偶谱惩罚、熵势阱与共识割代价；实测在 `9/10` 可分 TCGA 队列上严格单调下降，而在非分层队列 `OV` 保持平直（`+0.004`），起到实时无监督物理监测表的作用。
+   - **代用闭环能量监控（Eq. 6）**：$\mathcal{V}(t)$ 耦合加权重构残差、对偶谱惩罚、熵势阱与共识割代价（$\alpha=1.0$）；因系统含时变 Stiefel 与图更新，其定位为优化代用能量而非严格李雅普诺夫函数，实测在 `9/10` 可分 TCGA 队列预热后呈整体净下降（$\mathcal{V}(T)<\mathcal{V}(0)$），而在非分层队列 `OV` 保持平直（`+0.004`），起到实时无监督结构监测表的作用。
 
 ---
 
@@ -44,21 +44,21 @@
 
 ### 2.3 双闭环协同稳定定理：ISS + Davis–Kahan $\sin\Theta$（Prop. 3 / Eq. 7）
 
-$$\|\sin\Theta(F^*, F_\infty)\|_F \le \frac{2\sqrt{c}}{\Delta\lambda_c^* - \Delta_\infty} \left(\Delta_L \sum_{b \in \mathcal{B}} e^{-\frac{1+\kappa_I}{\tau}\Delta e_b} + \bar{\delta}_\mu\right)$$
+$$\|\sin\Theta(F^*, F_\infty)\|_F \le \frac{\sqrt{c}}{\Delta\lambda_c^* - \Delta_\infty} \left(\Delta_L \sum_{b \in \mathcal{B}} e^{-\frac{1+\kappa_I}{\tau}\Delta e_b} + \bar{\delta}_\mu + \bar{\delta}_{\mathrm{deg}}\right)$$
 
 - **为什么说“双环非联手不可”？**
   - **外环 PI 管分子**：把故障传感器注入的图拉普拉斯扰动 $\Delta_L$ 通过指数项 $e^{-\frac{1+\kappa_I}{\tau}\Delta e_b}$ 硬生生压缩到接近 `0`（如 `0.002` Null-SNR）；
-  - **内环对偶控制 $\mu(t)$ 管分母**：EMA 状态更新保证谱范数偏差 $\|L(S(t)) - L^*\|_2$ 满足 $(1-\eta_S)$ 对称收缩率，使系统满足 Sontag **局部输入-状态稳定性（ISS）**（收敛到终值误差球 $\Delta_\infty$），同时对偶修剪放大安全谱间隙 $\Delta\lambda_c^*$，扩大分母 $\Delta\lambda_c^* - \Delta_\infty$！两者配合才能从分子分母双向锁死特征子空间角度失真（175 次全扰动审计全部非空洞成立）。
+  - **内环对偶控制 $\mu(t)$ 管分母**：在正最小度解耦吸引域内经一阶局部 Lipschitz 线性化（含度变化余项 $\bar{\delta}_{\mathrm{deg}}$），EMA 状态更新使偏差满足局部 Sontag **输入-状态稳定性（ISS）近似**（收敛到终值误差球 $\Delta_\infty$），同时对偶修剪放大安全谱间隙 $\Delta\lambda_c^*$，扩大分母 $\Delta\lambda_c^* - \Delta_\infty$！两者配合双向约束特征子空间偏差（$c=4$ 基准 `175/175` 满足经验 $B_{\mathrm{DK,proj}}, B_{\mathrm{DK},2} < 2.0$，保守闭式 Eq. (7) 在 `94/175`、含 $\sigma\ge 1.0$ 全部 `20/20` PI 轨迹严格 `<2.0`）。
 
 ---
 
 ## 第三章 实验核心结论与诚实边界（Table I–III, Fig. 2–5）
 
 1. **三模态 `1,560` 次故障压力测试（Table II & Fig. 3）**：
-   - $\sigma=4.0$（60% dropout）下，Smooth PI 压制故障权重至 **`0.012`**（严于 `MCGC 0.190` 15.8 倍、`Seurat-WNN 0.264` 22.0 倍、`Attention-MOAE 0.319` 26.6 倍；`36/36` 全胜，单侧配对 Wilcoxon BH-FDR `q = 1.46×10^-11`）；加 `Null-SNR PI` 进一步压紧至 **`0.002`**，总体干净标签 ARI 提升 **`+0.103`**（`0.484 -> 0.587`，全部 10 组对比配置第一，BH-FDR 在 $\sigma=4.0$ 下 `q <= 0.0196` 胜 8/9 方法；在次级模态 mRNA+miRNA 故障 `n=24` 上均值 ARI 高达 **`0.796`**，以 `q <= 6.19×10^-4` 全胜全部 9 个基线）。
+   - $\sigma=4.0$（60% dropout）下，Smooth PI 压制故障权重至 **`0.012`**（严于 `MCGC 0.190` 15.8 倍、`Seurat-WNN 0.264` 22.0 倍、同尺度 `Attention-MOAE 0.306` 25.5 倍；`36/36` 全胜，单侧配对 Wilcoxon BH-FDR `q = 1.46×10^-11`）；加 `Null-SNR PI` 进一步压紧至 **`0.002`**，总体干净标签 ARI 提升 **`+0.103`**（`0.484 -> 0.587`，全部 10 组对比配置第一，BH-FDR 在 $\sigma=4.0$ 下 `q <= 0.0174` 全胜 9/9 方法；在次级模态 mRNA+miRNA 故障 `n=24` 上均值 ARI 高达 **`0.796`**，以 `q <= 6.19×10^-4` 全胜全部 9 个基线）。注：Table I 10-TCGA 干净实验定位为故障压测前的**控制器消融基准**，所有对比基线均在同一 PyTorch 运行时下适配实现。
    - **诚实可观性极限**：在 DNA 甲基化重故障下 `Null-SNR` 保留 ARI (`0.170`) 略低于 `Smooth PI` (`0.214`)，因为在 GBM/KIRC 中甲基化本身是决定亚型的唯一主导模态——当主机传感器自身彻底报废时，即使控制权重压到 `0.003`，剩下来的从属视图在物理上也不足以恢复完整分型。
-2. **`90,261` 单细胞 CITE-seq 与 ADT 故障反转（Table III & Fig. 4）**：
-   - 干净数据集上 Seurat-WNN / Attention-MOAE NMI 略高（`0.618–0.633` vs `0.588–0.593`），因为本法约束在正交线性隐空间以换取可解释性与双环可控；而 `Anchor (Local+Null)` 在 `9/12` 多站点配对测试中干净 ARI 显著高于全局 `CL-VSSC-Anchor`（`p = 0.032`）。当 `BMMC-10k` 表面蛋白 ADT 遭 $\sigma=3.0$、50% 丢包冲击时，`Attention-MOAE` 的静态注意力把权重死锁在坏通道（`w_ADT = 0.866`），ARI 暴跌 **`-78.9%`**（`0.242 -> 0.051`），而 **`CL-VSSC-Anchor` 排名第一（`ARI 0.169 / ACC 0.282`）**（在 $\sigma\in\{1.5,3.0\}$ 6 组配对测试中对 `Attention-MOAE`/`Subtype-GAN`/`DZ-PI`/`w/o FB` `6/6` 全胜，`p = 0.0156`）。
+2. **`90,261` 单细胞 CITE-seq 与双向故障对比（Table III & Fig. 4）**：
+   - 干净数据集上非线性 `Attention-MOAE`/`Subtype-GAN`/`Seurat-WNN` 绝对 NMI 更高（`0.60–0.71` vs `0.59–0.67`），因为本法约束在正交线性隐空间以换取可解释性与双环可控；而 `Anchor (Local+Null)` 在 `9/12` 多站点配对测试中干净 ARI 显著高于全局 `CL-VSSC-Anchor`（`p = 0.032`）。当 `BMMC-10k` 表面蛋白 ADT 遭 $\sigma=3.0$、50% 丢包冲击时，死区 `DZ-PI` 与开环 `w/o FB` 卡死在 `0.500` 权重并跌到 `0.123 ARI`（`-42.3%` 至 `-47.2%`），`Subtype-GAN` 暴跌 **`-60.8%`**（`0.457 -> 0.179`），而 `CL-VSSC-Anchor` 压紧权重至 `0.317` 并把相对跌幅控制在 **`-13.2%`（`0.195 -> 0.169`，高于 `LMVSC 0.162`、`Seurat-WNN 0.155` 与 `DZ-PI 0.123`）**；同尺度修正后的 `Attention-MOAE` 因非线性拟合能力保住 `0.223 ARI`（`w_ADT=0.198`，`-21.5%`），但在反方向 `scRNA` 故障下仍给坏掉的 RNA 留 `0.331` 权重，而 `CL-VSSC-Anchor`（`0.069`）与 `Null-SNR`（`0.060`）双向隔离强度约高 `5` 倍。
 3. **三维敏感性帕累托前沿（Fig. 5）**：
    - $(\kappa_I \times \tau)$ 网格证实提高 $\kappa_I$ / 降低 $\tau$ 可把 $\sigma=4.0$ mRNA 故障 ARI 拉到 BIC **`0.597`** / KIRC **`0.990`**，但过硬参数（$\tau=0.10, \kappa_I=0.35$）会削弱干净生存（BIC `0.719`），验证默认 $(\kappa_I=0.35, \tau=0.20)$ 处于稳健与标称最优盆地；$\mu_{\max}\in[0, 0.24]$ 推动 BIC 谱间隙单调翻倍（`0.0351 -> 0.0680`）；$m \in [128, 768]$ 在 L4 全程 `4.02–6.62 s` 内单调提升精度。
 
@@ -89,5 +89,5 @@ $$\|\sin\Theta(F^*, F_\infty)\|_F \le \frac{2\sqrt{c}}{\Delta\lambda_c^* - \Delt
    - **超大规模线性扩展与中途阶跃自愈（Fig. 6c–d，`scale_200k_v4.csv` & `fault_self_healing_200k_v4.csv`）**：在 `A100-SXM4-80GB` 上从 `GSE194122` 真实 `90,261` 细胞扩展至 `GSE194122-Expanded` `300,000` 细胞（$>100\text{k}$ 切换 `MiniBatchKMeans`），峰值显存呈 $\mathcal{O}(N^{0.9955})$ 严格线性增长（`594.8 MB -> 17,546.7 MB` Smooth PI；`300k` 耗时 `53.56 s` / Local PI `52.98 s`）。在 $N=200{,}000$ 规模下于 $t=10$ 注入中途阶跃 ADT 故障（$\sigma=3.0, 50\%$ 丢弃），`Smooth / Null-SNR / Local PI` 均在 **7 次迭代（`3.82 s / 5.20 s / 6.03 s`）内完成 90% 自愈**（`ARI` 分别为 `0.174 / 0.195 / 0.203`），而 `DZ-PI`（$\delta_{\mathrm{dz}}=0.14$）停滞在 `0.500`（`ARI 0.136`），复现了 Prop. 2 死区阻塞与 Prop. 3 小增益 ISS 结论。
 10. **Q10（命题 1–3 数值紧致性审计与单细胞多尺度统计检验，`results_v4/` Fig. S1 & Table S-II）**：
     - **Prop. 1 机器精度等价（`prop_1_gram_exactness_v4.csv`，96 组测试）**：覆盖 $n \in \{500, 1000, 2000, 4000\}$、$m \in \{64, 128, 256, 384\}$，`FP64` 下特征值最大绝对误差 `2.86e-15`、`\|\sin\Theta\|_F \le 4.14\times 10^{-13}`、视角切图恒等误差 `<= 9.77e-15`（`FP32` 下分别 `5.96e-7`、`2.19e-4`、`5.60e-6`）。
-    - **Props. 2–3 非空洞层级（`prop_bound_tightness_v4.csv`，175 组轨迹）**：3 视图 Stiefel 基准（$n=240, c=4, \Delta\lambda_c^*=0.707$）上，Smooth PI 稳态对数权重比精确贴合 Prop. 2 指数公式（$\sigma \ge 1.0$ 均值绝对误差 `MAE = 0.0017`），全部 `175/175` 轨迹严格满足 $\Delta_2 = \|L-L^*\|_2 < \Delta\lambda_c^*$ 与逐级 Davis–Kahan 紧致上界链（$\sigma=4.0$ 时 Smooth PI 实测 $\|\sin\Theta\|_F = 0.0282 \le B_{\mathrm{DK,proj}}=0.0629 \le B_{\mathrm{DK},2}=1.030 \le B_{\mathrm{Prop3}}=2.060$，无反馈基线则为 `0.1803`）。
-    - **CITE-seq 多尺度与 10 种子 200k L4 独立配对 Wilcoxon + BH-FDR（`sc_statistical_rigor_v4.csv` 57 条记录 & `gpu_200k_multiseed_tightness_v5.csv` 60 条记录）**：`BMMC-10k` 双向 RNA/ADT 故障共 `n=12` 次配对中，`CL-VSSC-Anchor` 对 `Attention-MOAE`/`Seurat-WNN`/`DZ-PI`/`w/o FB` 实现 `12/12` 故障权重压制全胜（BH-FDR `q = 2.44e-4`）；最坏模态 ARI（`min_v ARI_v`, `n=6`）排名第一（`0.167 +- 0.010`, `6/6` 全胜，`p = 0.0156`, `q = 0.0352`）；合并 `10k + 200k` `n=8` 次 ADT 故障运行取得 `8/8` 全胜（`p = q = 3.91e-3`）。进一步在独立 `NVIDIA L4`（`23 GB`，`torch 2.14.1+cu130`）运行 `10` 种子 $N=200{,}000$ 中途阶跃故障审计（`27.0–27.8 s`，峰值显存 $\le 10.91\text{ GB}$），三大自适应 PI 在 `10/10` 种子全部 `7` 步自愈（Smooth PI `ARI = 0.188 +- 0.009`、Null-SNR PI `w_ADT = 0.255 +- 0.007` & `dL2 = 0.630`、Local PI `||sin Theta_45||_F = 5.853`），全 `24` 组配对单侧 Wilcoxon 均 `10/10` 全胜（`p = q = 9.77e-4`），且 `50/50` 满足基于 QR 的精确 $\mathcal{O}(Nm^2)$ Davis–Kahan 子空间上界。
+    - **Props. 2–3 非空洞层级（`prop_bound_tightness_v4.csv`，175 组轨迹）**：3 视图 Stiefel 基准（$n=240, c=4, \Delta\lambda_c^*=0.707$）上，Smooth PI 稳态对数权重比精确贴合 Prop. 2 指数公式（$\sigma \ge 1.0$ 均值绝对误差 `MAE = 0.0017`），全部 `175/175` 轨迹严格满足经验非空洞上界 $B_{\mathrm{DK,proj}}, B_{\mathrm{DK},2} < \sqrt{c}=2.0$，保守闭式 Eq. (7) 在 `94/175` 轨迹（含 $\sigma \ge 1.0$ 全部 `20/20` PI 轨迹）严格 $< 2.0$（$\sigma=4.0$ 时 Smooth PI 实测 $\|\sin\Theta\|_F = 0.0282 \le B_{\mathrm{DK,proj}}=0.0629 \le B_{\mathrm{DK},2}=1.030 \le B_{\mathrm{Prop3,CF}}=1.049$，无反馈基线则为 `0.1803` 且闭式退化至 `4.756` 空泛）。
+    - **CITE-seq 多尺度与 10 种子 200k L4 独立配对 Wilcoxon + BH-FDR（`sc_statistical_rigor_v4.csv` 57 条记录 & `gpu_200k_multiseed_tightness_v5.csv` 60 条记录）**：`BMMC-10k` 双向 RNA/ADT 故障共 `n=12` 次配对中，`CL-VSSC-Anchor` 对 `Seurat-WNN`/`DZ-PI`/`w/o FB` 实现 `12/12` 故障权重压制全胜（`p = 2.44e-4`, BH-FDR `q = 3.26e-4`；对同尺度 `Attention-MOAE` `6/12`, `q = 0.088`）；最坏模态 ARI（`min_v ARI_v`, `n=6`）以 `6/6` 战胜 `DZ-PI`/`w/o FB`（`p = 0.0156`；对 `Attention-MOAE`/`Subtype-GAN` 为 `0/6`）；合并 `10k + 200k` `n=8` 次 ADT 故障运行取得 `8/8` 全胜（`p = q = 3.91e-3`）。进一步在独立 `NVIDIA L4`（`23 GB`，`torch 2.14.1+cu130`）运行 `10` 种子 $N=200{,}000$ 中途阶跃故障审计（`27.0–27.8 s`，峰值显存 $\le 10.91\text{ GB}$），三大自适应 PI 在 `10/10` 种子全部 `7` 步自愈（Smooth PI `ARI = 0.188 +- 0.009`、Null-SNR PI `w_ADT = 0.255 +- 0.007` & `dL2 = 0.630`、Local PI `||sin Theta_45||_F = 5.853`），全 `24` 组配对单侧 Wilcoxon 均 `10/10` 全胜（`p = q = 9.77e-4`），且在 `10/10` 种子实测缩小 $\|L-L^*\|_2$ 与 $\|\sin\Theta_{45}\|_F$（注：$c=45$ 下 $\Delta\lambda_{45}^*\approx 0.0023 \ll \Delta_2 \approx 0.63$ 令经典 Weyl 先验间隙条件 `0/50` 不成立，故 `200k` 检验经验子空间收敛、非空洞 Weyl 紧致性由 $c=4$ 基准验证）。

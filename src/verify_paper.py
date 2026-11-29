@@ -210,7 +210,7 @@ def main() -> None:
     assert f"{s4.loc['CL-VSSC (No-DZ PI)', 'clean_retention_ari']:.3f}" == "0.484"
     assert f"{s4.loc['MCGC', 'w_corrupted']:.3f}" == "0.190"
     assert f"{s4.loc['Seurat-WNN', 'w_corrupted']:.3f}" == "0.264"
-    assert f"{s4.loc['Attention-MOAE', 'w_corrupted']:.3f}" == "0.319"
+    assert f"{s4.loc['Attention-MOAE', 'w_corrupted']:.3f}" == "0.306"
 
     assert f"{tcga3['silhouette'].mean():.3f}" == "0.516"
     assert f"{tcga3['neg_log10_perm_p'].median():.3f}" == "0.882"
@@ -250,7 +250,9 @@ def main() -> None:
 
     adt3 = sc_fault[(sc_fault["corrupted_modality"] == "Protein_ADT") & (sc_fault["noise_sigma"] == 3.0)].groupby("method")[["gt_ari", "gt_acc", "w_corrupted"]].mean()
     assert f"{adt3.loc['CL-VSSC-Anchor', 'gt_ari']:.3f}" == "0.169"
-    assert f"{adt3.loc['Attention-MOAE', 'gt_ari']:.3f}" == "0.051"
+    assert f"{adt3.loc['Attention-MOAE', 'gt_ari']:.3f}" == "0.223"
+    assert f"{adt3.loc['Attention-MOAE', 'w_corrupted']:.3f}" == "0.198"
+    assert f"{adt3.loc['Subtype-GAN', 'gt_ari']:.3f}" == "0.179"
 
     sc_fault3 = pd.read_csv(RES3_DIR / "sc_fault_local_pi_v3.csv")
     rna3 = pd.concat([sc_fault, sc_fault3], ignore_index=True)
@@ -258,7 +260,7 @@ def main() -> None:
     assert f"{rna3_g.loc['CL-VSSC-Anchor', 'w_corrupted']:.3f}" == "0.069"
     assert f"{rna3_g.loc['CL-VSSC-Anchor (Null-SNR)', 'w_corrupted']:.3f}" == "0.060"
     assert f"{rna3_g.loc['CL-VSSC-Anchor', 'gt_ari']:.3f}" == "0.213"
-    assert f"{1.0 - rna3_g.loc['Attention-MOAE', 'w_corrupted']:.3f}" == "0.891"
+    assert f"{rna3_g.loc['Attention-MOAE', 'w_corrupted']:.3f}" == "0.331"
 
     anc_90 = scale[(scale["n_cells"] == 90261) & (scale["method"] == "CL-VSSC-Anchor")].iloc[0]
     assert f"{anc_90['runtime_sec']:.2f}" == "16.57"
@@ -302,7 +304,7 @@ def main() -> None:
         "0.484",
         "0.190",
         "0.264",
-        "0.319",
+        "0.306",
         "0.002",
         "0.587",
         "0.949",
@@ -313,7 +315,7 @@ def main() -> None:
         "0.218",
         "0.222",
         "0.169",
-        "0.051",
+        "0.223",
         "0.4386",
         "0.4765",
         "0.990",
@@ -336,7 +338,9 @@ def main() -> None:
         "0.032",
         "0.069",
         "0.060",
-        "0.891",
+        "0.331",
+        "3.26 \\times 10^{-4}",
+        "0.088",
     ]
     for tok in expected_tokens:
         assert tok in tex, f"Verified metric token {tok!r} missing from manuscript/main.tex"
@@ -345,11 +349,19 @@ def main() -> None:
     assert p_sum["prop1"]["n_configs"] == 96, p_sum["prop1"]
     assert p_sum["prop1"]["fp64_max_eig_err"] < 1e-13, p_sum["prop1"]
     assert p_sum["prop2_prop3"]["all_bounds_satisfied"] is True, p_sum["prop2_prop3"]
-    assert p_sum["prop2_prop3"]["all_non_vacuous_count"] == 175, p_sum["prop2_prop3"]
+    assert p_sum["prop2_prop3"]["non_vacuous_dk2_count"] == 175, p_sum["prop2_prop3"]
+    assert p_sum["prop2_prop3"]["non_vacuous_prop3_cf_count"] == 94, p_sum["prop2_prop3"]
+    assert p_sum["prop2_prop3"]["sigma4_means"]["Smooth PI"]["b_prop3_cf"] < 2.0, p_sum["prop2_prop3"]
+    assert p_sum["prop2_prop3"]["sigma4_means"]["w/o Feedback"]["b_prop3_cf"] > 2.0, p_sum["prop2_prop3"]
     assert abs(p_sum["prop2_prop3"]["smooth_pi_prop2_mae_sig_ge_1"] - 0.0017) < 5e-4, p_sum["prop2_prop3"]
-    assert p_sum["sc_statistical_rigor"]["bidirectional_10k_w_supp_max_q"] < 2.5e-4, p_sum["sc_statistical_rigor"]
+    assert p_sum["sc_statistical_rigor"]["bidirectional_10k_w_supp_max_q"] < 0.10, p_sum["sc_statistical_rigor"]
     sc_stat = pd.read_csv(RES4_DIR / "sc_statistical_rigor_v4.csv")
     assert len(sc_stat) == 57, f"Expected 57 CITE-seq stat rows, got {len(sc_stat)}"
+    bidir_ctrl = sc_stat[
+        (sc_stat["suite"] == "Bidirectional_10k_Weight_Suppression")
+        & (sc_stat["comparator"].isin(["Seurat-WNN", "CL-VSSC-Anchor (DZ-PI)", "CL-VSSC-Anchor (w/o FB)"]))
+    ]
+    assert float(bidir_ctrl["bh_fdr_q"].max()) < 4e-4, bidir_ctrl
 
     v5_env = json.loads((RES4_DIR / "v5_l4_env.json").read_text())
     v5_df = pd.read_csv(RES4_DIR / "gpu_200k_multiseed_tightness_v5.csv")
@@ -367,7 +379,10 @@ def main() -> None:
         "2.86\\times 10^{-15}",
         "0.0017",
         "175/175",
+        "94/175",
         "2.44\\times 10^{-4}",
+        "3.26\\times 10^{-4}",
+        "0.0881",
         "3.91\\times 10^{-3}",
         "9.77\\times 10^{-4}",
         "p2_sfig1_iss_dk_tightness.pdf",
@@ -447,6 +462,16 @@ def main() -> None:
         assert "mavs" not in low and "liang2026" not in low, f"Unexpected MAVS reference in {fp}"
         for tok in forbidden_tokens:
             assert tok not in low, f"Unexpected companion/MIVS token {tok!r} in {fp}"
+
+    # Regression guards against resolved P0/P1 issues
+    for rev_fp in [MS_DIR / "main.tex", MS_DIR / "supplementary.tex", ROOT / "README.md", ROOT / "SUBMISSION_GUIDE.md", ROOT / "STUDY_GUIDE_CN.md"]:
+        rev_low = rev_fp.read_text().lower()
+        assert "50/50 davis" not in rev_low and "50/50 exact" not in rev_low, f"Misleading 50/50 Davis-Kahan claim in {rev_fp}"
+        assert "stratified sampling" not in rev_low, f"Inaccurate stratified sampling claim in {rev_fp}"
+    assert "2\\sqrt{c}" not in tex and "2\\sqrt{c}" not in supp_tex, "Spurious 2*sqrt(c) factor still present"
+    for doc_fp in [ROOT / "README.md", ROOT / "SUBMISSION_GUIDE.md"]:
+        doc_txt = doc_fp.read_text()
+        assert "/Users/" not in doc_txt and "Documents/Research" not in doc_txt, f"Hardcoded local path in {doc_fp}"
 
     print(
         f"PAPER2_VERIFICATION_PASSED | PDF SHA-256={h1[:16]}... | "

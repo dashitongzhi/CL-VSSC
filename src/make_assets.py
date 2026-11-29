@@ -272,7 +272,7 @@ def make_p2_fig1_control_loop() -> None:
         "Cut & Null-SNR Sensor (Eqs. 3\u20134)",
         r"Intrinsic + consensus cuts & DOF residual $e_v(t)$" + "\n"
         + r"Null-SNR baseline $c_v^{\mathrm{null}}$ (column shuffle)" + "\n"
-        + r"Double-centered $\tilde{\delta}_{jv}^{\mathrm{loc}}$ + Lyapunov monitor $\mathcal{V}(t)$",
+        + r"Double-centered $\tilde{\delta}_{jv}^{\mathrm{loc}}$ + Surrogate energy $\mathcal{V}(t)$",
         fc="#FFF6ED", ec="#D55E00", title_color="#8C3B00",
     )
     draw_box(
@@ -360,7 +360,7 @@ def make_p2_fig2_dynamics(traj: dict, traj3: dict) -> None:
         )
     ax.axhline(0.0, color="#666666", lw=0.8, ls=":")
     ax.text(44.2, 0.0082, "OV (+0.004 flat)", ha="right", va="bottom", fontsize=6.7, color="#D55E00", fontweight="bold")
-    ax.set_title(r"(a) Relative Lyapunov Energy $\mathcal{V}(t)-\mathcal{V}(0)$ (10 Cohorts)")
+    ax.set_title(r"(a) Relative Surrogate Energy $\mathcal{V}(t)-\mathcal{V}(0)$ (10 Cohorts)")
     ax.set_xlabel(r"Closed-loop iteration $t$")
     ax.set_ylabel(r"$\mathcal{V}(t)-\mathcal{V}(0)$")
     ax.set_ylim(-0.125, 0.032)
@@ -572,7 +572,7 @@ def make_p2_fig4_singlecell_scale(
     ax.set_xticklabels(ds_order, rotation=10)
     ax.set_ylabel("Ground-truth Cell-Type NMI")
     ax.set_title("(a) CITE-seq BMMC Benchmarks (39–45 Cell Types)")
-    ax.set_ylim(0.45, 0.72)
+    ax.set_ylim(0.45, 0.77)
     ax.grid(axis="y", alpha=0.20, ls=":")
     ax.legend(loc="upper left", ncol=2, fontsize=6.1, frameon=True, framealpha=0.93)
 
@@ -603,19 +603,19 @@ def make_p2_fig4_singlecell_scale(
             markersize=4.8, capsize=2.0,
         )
     ax.annotate(
-        "CL-VSSC-Anchor #1 (0.169)\nvs. Att.-MOAE \u221278.9% (0.051)",
-        xy=(3.0, 0.054), xytext=(2.22, 0.116),
-        arrowprops=dict(arrowstyle="->", color="#9467BD", lw=1.1),
-        fontsize=6.5, color="#4A2D6B", fontweight="bold", ha="center",
-        bbox=dict(boxstyle="round,pad=0.20", facecolor="#F8F4FC", edgecolor="#C7B2DE", lw=0.7),
+        "CL-VSSC-Anchor: \u221213.2% drop (0.169)\nvs. Subtype-GAN \u221260.8%, Att.-MOAE \u221221.5%",
+        xy=(2.98, 0.169), xytext=(1.08, 0.088),
+        arrowprops=dict(arrowstyle="->", color="#0072B2", lw=1.1),
+        fontsize=6.1, color="#003B5C", fontweight="bold", ha="center",
+        bbox=dict(boxstyle="round,pad=0.20", facecolor="#F0F7FC", edgecolor="#9BC4E2", lw=0.7),
     )
     ax.set_xticks(sigmas)
     ax.set_xlabel(r"ADT surface-protein noise $\sigma$ (dropout $0\%\rightarrow 50\%$)")
     ax.set_ylabel("Ground-truth Cell-Type ARI")
     ax.set_title(r"(b) BMMC-10k Protein ADT Fault Test ($n=10{,}000$, $\pm 1$ SE)")
-    ax.set_ylim(0.03, 0.27)
+    ax.set_ylim(0.05, 0.52)
     ax.grid(alpha=0.20, ls=":")
-    ax.legend(loc="lower left", ncol=2, fontsize=5.9, frameon=True, framealpha=0.94)
+    ax.legend(loc="upper right", ncol=2, fontsize=5.7, frameon=True, framealpha=0.94)
 
     ax = axs[1, 0]
     s_methods = ["CL-VSSC-Anchor", "CL-VSSC (Dense)", "SNF", "MCGC", "LMVSC", "Subtype-GAN"]
@@ -786,7 +786,7 @@ def write_p2_tab1_controller_ablation(
     lines = [
         r"\begin{table*}[t]",
         r"\centering",
-        r"\caption{Closed-Loop Controller and Sensor Ablation on 10 TCGA Cohorts and $\sigma=4.0$ Multi-Modal Sensor Faults}",
+        r"\caption{Nominal-Baseline Controller Ablation (10 TCGA Cohorts) and $\sigma=4.0$ Multi-Modal Sensor Fault Rejection}",
         r"\label{tab:p2_ablation}",
         r"\scriptsize",
         r"\renewcommand{\arraystretch}{1.14}",
@@ -917,6 +917,9 @@ def write_p2_tab3_singlecell(
     ]
     g = comb_b.groupby(["dataset", "method"])[["nmi", "acc"]].mean()
     sf3 = comb_f[(comb_f["corrupted_modality"] == "Protein_ADT") & (comb_f["noise_sigma"] == 3.0)].groupby("method")[["gt_ari", "gt_acc", "w_corrupted"]].mean()
+    max_f_ari = float(sf3["gt_ari"].max())
+    max_f_acc = float(sf3["gt_acc"].max())
+    min_f_w = float(sf3["w_corrupted"].dropna().min())
     sc90 = scale[scale["n_cells"] == 90261].set_index("method")
     sc90_3 = sc_scale3[sc_scale3["n_cells"] == 90261].set_index("method")
 
@@ -935,11 +938,18 @@ def write_p2_tab3_singlecell(
     ]
     for m in methods:
         cells = [f"{g.loc[(ds, m), 'nmi']:.3f} / {g.loc[(ds, m), 'acc']:.3f}" for ds in ds_order]
-        f_ari = sf3.loc[m, "gt_ari"]
-        f_acc = sf3.loc[m, "gt_acc"]
-        f_w = sf3.loc[m, "w_corrupted"]
-        w_str = "---" if np.isnan(f_w) else f"{f_w:.3f}"
-        f_str = f"\\textbf{{{f_ari:.3f}}} / \\textbf{{{f_acc:.3f}}}" if m == "CL-VSSC-Anchor" else f"{f_ari:.3f} / {f_acc:.3f}"
+        f_ari = float(sf3.loc[m, "gt_ari"])
+        f_acc = float(sf3.loc[m, "gt_acc"])
+        f_w = float(sf3.loc[m, "w_corrupted"])
+        if np.isnan(f_w):
+            w_str = "---"
+        elif abs(f_w - min_f_w) < 5e-4:
+            w_str = f"\\textbf{{{f_w:.3f}}}"
+        else:
+            w_str = f"{f_w:.3f}"
+        ari_s = f"\\textbf{{{f_ari:.3f}}}" if abs(f_ari - max_f_ari) < 5e-4 else f"{f_ari:.3f}"
+        acc_s = f"\\textbf{{{f_acc:.3f}}}" if abs(f_acc - max_f_acc) < 5e-4 else f"{f_acc:.3f}"
+        f_str = f"{ari_s} / {acc_s}"
         if m in sc90.index:
             s_str = f"{sc90.loc[m, 'runtime_sec']:.2f} / {sc90.loc[m, 'peak_vram_mb']:,.0f}"
         elif m in sc90_3.index:
@@ -1264,31 +1274,36 @@ def make_p2_sfig1_tightness(p1_df: pd.DataFrame, p23_df: pd.DataFrame) -> None:
 def write_p2_stab5_tightness_sc_stats(p1_df: pd.DataFrame, p23_df: pd.DataFrame, sc_stats: pd.DataFrame) -> None:
     """Generate Supplementary Table S-V: Prop. 1-3 bound tightness ledger + multi-scale CITE-seq Wilcoxon stats."""
     s_sel = p23_df[p23_df["noise_sigma"].isin([0.5, 2.0, 4.0])].groupby(["noise_sigma", "controller"])[
-        ["w_corr", "dL_2", "sin_theta_fro", "b_dk_proj", "b_dk_op", "b_prop3_emp"]
+        ["w_corr", "dL_2", "sin_theta_fro", "b_dk_proj", "b_dk_op", "b_prop3_cf"]
     ].mean()
+    n_tot = len(p23_df)
+    n_dk2 = int(p23_df["non_vacuous_dk2"].sum())
+    n_cf = int(p23_df["non_vacuous_prop3_cf"].sum())
 
     lines = [
         r"\begin{table*}[t]",
         r"\centering",
-        r"\caption{Empirical Tightness of Propositions~1--3 ($n=240$, $c=4$, 5 Seeds) and Multi-Scale CITE-seq Paired Wilcoxon Tests}",
+        r"\caption{Empirical Tightness of Propositions~1--3 ($n=240$, $c=4$, 5 Seeds; $^\ddagger$Vacuous $\ge \sqrt{c}{=}2.0$) and Multi-Scale CITE-seq Paired Wilcoxon Tests}",
         r"\label{tab:p2_stab5}",
         r"\scriptsize",
         r"\renewcommand{\arraystretch}{1.13}",
         r"\setlength{\tabcolsep}{3.0pt}",
         r"\begin{tabular}{llcccccc}",
         r"\toprule",
-        r"\multicolumn{8}{c}{\textbf{Part A: Prop.~3 Spectral ISS Margin \& Weyl--Davis--Kahan Hierarchy ($\Delta\lambda_c^* = 0.707$, 175/175 Non-Vacuous)}} \\",
+        rf"\multicolumn{{8}}{{c}}{{\textbf{{Part A: Prop.~3 Spectral ISS \& Davis--Kahan ($\Delta\lambda_c^* = 0.707$; {n_dk2}/{n_tot} Empirical $B_{{\mathrm{{DK}},2}}<2.0$; {n_cf}/{n_tot} Closed-Form Eq.~(7) $<2.0$)}}}} \\",
         r"\midrule",
-        r"Fault Level & Controller & $w_{\mathrm{corr}}$ & $\Delta_2 {=} \|L{-}L^*\|_2$ & $\|\sin\Theta\|_F$ & $B_{\mathrm{DK,proj}}$ & $B_{\mathrm{DK},2}$ & Eq.~(7) $B_{\mathrm{Prop3}}$ \\",
+        r"Fault Level & Controller & $w_{\mathrm{corr}}$ & $\Delta_2 {=} \|L{-}L^*\|_2$ & $\|\sin\Theta\|_F$ & $B_{\mathrm{DK,proj}}$ & $B_{\mathrm{DK},2}$ & Eq.~(7) $B_{\mathrm{Prop3,CF}}$ \\",
         r"\midrule",
     ]
     for sig, sig_lbl in [(0.5, r"$\sigma{=}0.5$ (7.5\% drop)"), (2.0, r"$\sigma{=}2.0$ (30\% drop)"), (4.0, r"$\sigma{=}4.0$ (60\% drop)")]:
         for c_idx, cname in enumerate(["Smooth PI", "Null-SNR PI", "DZ-PI", "w/o Feedback"]):
             row = s_sel.loc[(sig, cname)]
             prefix = sig_lbl if c_idx == 0 else ""
+            cf_val = float(row["b_prop3_cf"])
+            cf_str = f"{cf_val:.4f}$^\\ddagger$" if cf_val >= 2.0 else f"{cf_val:.4f}"
             lines.append(
                 f"{prefix} & {cname} & {row['w_corr']:.4f} & {row['dL_2']:.4f} & "
-                f"{row['sin_theta_fro']:.4f} & {row['b_dk_proj']:.4f} & {row['b_dk_op']:.4f} & {row['b_prop3_emp']:.4f} \\\\"
+                f"{row['sin_theta_fro']:.4f} & {row['b_dk_proj']:.4f} & {row['b_dk_op']:.4f} & {cf_str} \\\\"
             )
         lines.append(r"\midrule")
 
@@ -1343,7 +1358,7 @@ def write_p2_supplementary_tables(
     t1_lines = [
         r"\begin{table*}[t]",
         r"\centering",
-        r"\caption{Methodological Mechanism, Asymptotic Complexity, and Fixed Control Parameters}",
+        r"\caption{Methodological Mechanism, Asymptotic Complexity, and Control Parameters (Unified Self-Contained PyTorch Baselines)}",
         r"\label{tab:p2_stab1}",
         r"\scriptsize",
         r"\renewcommand{\arraystretch}{1.14}",
@@ -1355,8 +1370,8 @@ def write_p2_supplementary_tables(
         r"SNF \cite{wang2014snf} & Open-loop cross-diffusion & $\mathcal{O}(T_{\mathrm{diff}} n^3)$ & $\mathcal{O}(V n^2)$ & Fixed diffusion; no partition feedback \\",
         r"NEMO \cite{rappoport2019nemo} & Open-loop partial averaging & $\mathcal{O}(n^3)$ & $\mathcal{O}(V n^2)$ & No adaptive modal rejection \\",
         r"MCGC \cite{zhan2019mcgc} & Inverse graph discrepancy & $\mathcal{O}(T n^3)$ & $\mathcal{O}(V n^2)$ & Heuristic weights ($w_{\mathrm{corr}}{=}0.190$ at $\sigma{=}4$) \\",
-        r"Subtype-GAN \cite{yang2021subtypegan} & Deep WGAN + GMM latent & $\mathcal{O}(E n d_{\mathrm{tot}} h)$ & $\mathcal{O}(B d_{\mathrm{tot}})$ & Amortized encoder; noise-sensitive \\",
-        r"Attention-MOAE \cite{moon2022moma} & Static attention autoencoder & $\mathcal{O}(E n d_{\mathrm{tot}} h)$ & $\mathcal{O}(B d_{\mathrm{tot}})$ & High-variance lock-in ($w_{\mathrm{ADT}}{=}0.866$) \\",
+        r"Subtype-GAN \cite{yang2021subtypegan} & Deep WGAN + GMM latent & $\mathcal{O}(E n d_{\mathrm{tot}} h)$ & $\mathcal{O}(B d_{\mathrm{tot}})$ & Amortized encoder; $-60.8\%$ ADT-fault drop \\",
+        r"Attention-MOAE \cite{moon2022moma} & Static attention autoencoder & $\mathcal{O}(E n d_{\mathrm{tot}} h)$ & $\mathcal{O}(B d_{\mathrm{tot}})$ & Equal-norm soft attention ($w_{\mathrm{ADT}}{=}0.198$) \\",
         r"Seurat-WNN \cite{hao2021seuratv4} & Local $k$-NN ratio weights & $\mathcal{O}(V n^2 \log n)$ & $\mathcal{O}(V n k)$ & No integral memory or dual pruning \\",
         r"LMVSC \cite{kang2020lmvsc} & Static anchor subspace fusion & $\mathcal{O}(n m^2 + m^3)$ & $\mathcal{O}(V n m)$ & Linear-time open loop; uniform fusion \\",
         r"\midrule",

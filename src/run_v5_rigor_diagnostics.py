@@ -21,7 +21,9 @@ from cl_vssc import (  # noqa: E402
     CLVSSC,
     bipartite_spectral_eigendecomposition,
     build_bipartite_affinity,
+    build_knn_affinity,
     normalized_laplacian,
+    preprocess_views,
     spectral_eigendecomposition,
 )
 
@@ -150,6 +152,12 @@ def run_prop23_bound_tightness() -> Tuple[pd.DataFrame, Dict[str, object]]:
         for sig in sigmas:
             drop = 0.60 * (sig / 4.0)
             views_cur = views if sig == 0.0 else corrupt_view(views, view_idx=2, noise_std=sig, dropout_rate=drop, seed=70 + seed)
+            X_proc_cur, _ = preprocess_views(views_cur, torch.device("cpu"))
+            A_b = build_knn_affinity(X_proc_cur[2], k=max(8, min(25, n // 6)))
+            L_b = normalized_laplacian(A_b.to(torch.float64))
+            L_b = 0.5 * (L_b + L_b.T)
+            delta_L_view = float(torch.linalg.norm(L_b - L_star, ord=2).item())
+
             for ctrl_name, kw in controllers:
                 out = CLVSSC(n_clusters=c, seed=42 + seed, device="cpu", **kw).fit(views_cur)
                 w_end = np.asarray(out["final_weights"], dtype=np.float64)
@@ -170,8 +178,10 @@ def run_prop23_bound_tightness() -> Tuple[pd.DataFrame, Dict[str, object]]:
                 emp_log_ratio = float(np.log(max(w_b, 1e-12) / max(w_g, 1e-12)))
                 if not kw["use_feedback"]:
                     pred_log_ratio = 0.0
+                    w_b_prop2 = 1.0 / 3.0
                 else:
                     pred_log_ratio = -((1.0 + kappa_i) / tau) * (d_b - d_g)
+                    w_b_prop2 = float(min(1.0, np.exp(pred_log_ratio)))
 
                 L_t, F_t, gap_t = _spectral_decomp_fp64(out["S"], c)
                 E = L_t - L_star
@@ -180,18 +190,31 @@ def run_prop23_bound_tightness() -> Tuple[pd.DataFrame, Dict[str, object]]:
                 proj_f = float(torch.linalg.norm(E @ F_star, ord="fro").item())
                 sin_th = _chordal_distance(F_star, F_t)
                 iss_margin = gap_star - dL_2
-                is_non_vacuous = bool(iss_margin > 1e-9)
-                if is_non_vacuous:
+                sqrt_c = float(np.sqrt(c))
+
+                R_rem = L_t - (1.0 - w_b) * L_star - w_b * L_b
+                delta_rem = float(torch.linalg.norm(R_rem, ord=2).item())
+                delta_inf_cf = float(w_b_prop2 * delta_L_view + delta_rem)
+                cf_margin = gap_star - delta_inf_cf
+
+                if iss_margin > 1e-9:
                     b_dk_proj = proj_f / iss_margin
-                    b_dk_op = float(np.sqrt(c)) * dL_2 / iss_margin
-                    b_prop3_emp = 2.0 * float(np.sqrt(c)) * dL_2 / iss_margin
+                    b_dk_op = sqrt_c * dL_2 / iss_margin
                     assert sin_th <= b_dk_proj + 1e-10, f"Chordal sinTheta {sin_th} > B_DK_proj {b_dk_proj}"
                     assert b_dk_proj <= b_dk_op + 1e-10, f"B_DK_proj {b_dk_proj} > B_DK_op {b_dk_op}"
-                    assert b_dk_op <= b_prop3_emp + 1e-10
                 else:
                     b_dk_proj = np.nan
                     b_dk_op = np.nan
-                    b_prop3_emp = np.nan
+
+                if cf_margin > 1e-9:
+                    b_prop3_cf = sqrt_c * delta_inf_cf / cf_margin
+                else:
+                    b_prop3_cf = np.nan
+
+                non_vacuous_proj = bool(iss_margin > 1e-9 and b_dk_proj < sqrt_c - 1e-9)
+                non_vacuous_dk2 = bool(iss_margin > 1e-9 and b_dk_op < sqrt_c - 1e-9)
+                non_vacuous_prop3_cf = bool(cf_margin > 1e-9 and np.isfinite(b_prop3_cf) and b_prop3_cf < sqrt_c - 1e-9)
+                is_non_vacuous = non_vacuous_dk2
 
                 rows.append(
                     {
@@ -212,14 +235,20 @@ def run_prop23_bound_tightness() -> Tuple[pd.DataFrame, Dict[str, object]]:
                         "gap_final": gap_t,
                         "dL_2": dL_2,
                         "dL_fro": dL_fro,
+                        "delta_L_view": delta_L_view,
+                        "delta_rem": delta_rem,
+                        "delta_inf_cf": delta_inf_cf,
                         "iss_margin": iss_margin,
                         "non_vacuous": is_non_vacuous,
+                        "non_vacuous_proj": non_vacuous_proj,
+                        "non_vacuous_dk2": non_vacuous_dk2,
+                        "non_vacuous_prop3_cf": non_vacuous_prop3_cf,
                         "sin_theta_fro": sin_th,
                         "b_dk_proj": b_dk_proj,
                         "b_dk_op": b_dk_op,
-                        "b_prop3_emp": b_prop3_emp,
-                        "tightness_proj_ratio": (sin_th / b_dk_proj) if (is_non_vacuous and b_dk_proj > 1e-12) else np.nan,
-                        "bound_satisfied": bool((not is_non_vacuous) or (sin_th <= b_dk_proj + 1e-10)),
+                        "b_prop3_cf": b_prop3_cf,
+                        "tightness_proj_ratio": (sin_th / b_dk_proj) if (iss_margin > 1e-9 and b_dk_proj > 1e-12) else np.nan,
+                        "bound_satisfied": bool((iss_margin <= 1e-9) or (sin_th <= b_dk_proj + 1e-10)),
                     }
                 )
 
@@ -245,6 +274,9 @@ def run_prop23_bound_tightness() -> Tuple[pd.DataFrame, Dict[str, object]]:
             "n_runs": len(df),
             "all_bounds_satisfied": bool(df["bound_satisfied"].all()),
             "all_non_vacuous_count": int(df["non_vacuous"].sum()),
+            "non_vacuous_proj_count": int(df["non_vacuous_proj"].sum()),
+            "non_vacuous_dk2_count": int(df["non_vacuous_dk2"].sum()),
+            "non_vacuous_prop3_cf_count": int(df["non_vacuous_prop3_cf"].sum()),
             "mean_gap_star": float(df["gap_star"].mean()),
             "smooth_pi_prop2_mae_sig_ge_1": float(df[(df["controller"] == "Smooth PI") & (df["noise_sigma"] >= 1.0)]["prop2_abs_err"].mean()),
             "sigma4_means": {
@@ -254,7 +286,8 @@ def run_prop23_bound_tightness() -> Tuple[pd.DataFrame, Dict[str, object]]:
                     "sin_theta_fro": float(grp["sin_theta_fro"].mean()),
                     "b_dk_proj": float(grp["b_dk_proj"].mean()),
                     "b_dk_op": float(grp["b_dk_op"].mean()),
-                    "b_prop3_emp": float(grp["b_prop3_emp"].mean()),
+                    "delta_inf_cf": float(grp["delta_inf_cf"].mean()),
+                    "b_prop3_cf": float(grp["b_prop3_cf"].mean()),
                 }
                 for ctrl, grp in s4
             },
