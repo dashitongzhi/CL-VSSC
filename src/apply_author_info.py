@@ -23,8 +23,37 @@ REQUIRED_KEYS = [
     "orcid",
 ]
 
+DRY_RUN_PREVIEW_DEFAULTS = {
+    "author_full_name": "Preview Author",
+    "author_surname": "Author",
+    "author_given_name": "Preview",
+    "author_title": "Associate Professor",
+    "department": "Department of Automation",
+    "university": "Example University",
+    "city": "Shanghai",
+    "postal_code": "200240",
+    "country": "China",
+    "email": "author@example.edu",
+    "orcid": "0000-0001-2345-6789",
+    "funding_note": "This research received no specific external grant from funding agencies.",
+    "submission_date": "November 27, 2026",
+}
 
-def _apply_replacements(text: str, p: dict, is_tex: bool) -> str:
+PLACEHOLDER_CHECK_TOKENS = (
+    "TODO(PERSONAL_INFO)",
+    "TODO(PERSONAL\\_INFO)",
+    "[Author Full Name]",
+    "[Author Surname]",
+    "[Author Given Name]",
+    "[Department / School]",
+    "[University / Institution]",
+    "[City] [Postal Code], [Country]",
+    "[author@institution.edu]",
+    "0000-0000-0000-0000",
+)
+
+
+def _apply_replacements(text: str, p: dict, suffix: str) -> str:
     funding = p.get("funding_note", "").strip()
     if not funding or "TODO" in funding or "[Grant" in funding:
         funding = "This research received no specific external grant from funding agencies."
@@ -51,6 +80,10 @@ def _apply_replacements(text: str, p: dict, is_tex: bool) -> str:
         ("[TODO(PERSONAL_INFO): November 27, 2026]", date_str),
         (r"[TODO(PERSONAL\_INFO): November 27, 2026]", date_str),
         (
+            "`[TODO(PERSONAL_INFO): Insert grant agency and grant number, OR state \"This research received no specific external grant from funding agencies in the public, commercial, or not-for-profit sectors.\"]`",
+            funding,
+        ),
+        (
             "[TODO(PERSONAL_INFO): Insert grant agency and grant number, OR state \"This research received no specific external grant from funding agencies in the public, commercial, or not-for-profit sectors.\"]",
             funding,
         ),
@@ -72,9 +105,26 @@ def _apply_replacements(text: str, p: dict, is_tex: bool) -> str:
     out = text
     for old, new in replacements:
         out = out.replace(old, new)
-    if is_tex:
+    if suffix in (".tex", ".bib"):
         out = out.replace("% TODO(PERSONAL_INFO):", "% Author metadata stamped via src/apply_author_info.py:")
+    elif suffix == ".cff":
+        out = out.replace("# TODO(PERSONAL_INFO):", "# Author metadata stamped via src/apply_author_info.py:")
     return out
+
+
+def _find_leftover_placeholders(text: str, suffix: str) -> list[str]:
+    """Return any unresolved active metadata placeholder tokens outside comments/instructions."""
+    hits: list[str] = []
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("> **Instructions**:"):
+            continue
+        if suffix in (".tex", ".bib") and stripped.startswith("%"):
+            continue
+        for tok in PLACEHOLDER_CHECK_TOKENS:
+            if tok in line and tok not in hits:
+                hits.append(tok)
+    return hits
 
 
 def main() -> None:
@@ -85,15 +135,34 @@ def main() -> None:
     args = parser.parse_args()
 
     profile = json.loads(args.profile.read_text())
+    placeholder_keys: list[str] = []
     for k in REQUIRED_KEYS:
         val = str(profile.get(k, "")).strip()
-        if not val or "[" in val or "TODO" in val:
-            raise ValueError(f"Profile field {k!r} still contains placeholder text: {val!r}")
+        if not val:
+            raise ValueError(f"Profile field {k!r} is missing or empty")
+        if "[" in val or "TODO" in val:
+            placeholder_keys.append(k)
+
+    if placeholder_keys:
+        if not args.dry_run:
+            first_k = placeholder_keys[0]
+            raise ValueError(f"Profile field {first_k!r} still contains placeholder text: {profile[first_k]!r}")
+        print(
+            "[DRY-RUN] Template placeholder values detected in profile; "
+            "substituting synthetic preview values in memory (no files modified)."
+        )
+        effective_profile = dict(profile)
+        for k in placeholder_keys:
+            effective_profile[k] = DRY_RUN_PREVIEW_DEFAULTS[k]
+        funding_val = str(effective_profile.get("funding_note", "")).strip()
+        if not funding_val or "[" in funding_val or "TODO" in funding_val:
+            effective_profile["funding_note"] = DRY_RUN_PREVIEW_DEFAULTS["funding_note"]
+    else:
+        effective_profile = profile
 
     targets = [
         ROOT / "manuscript" / "main.tex",
         ROOT / "manuscript" / "supplementary.tex",
-        ROOT / "manuscript" / "references.bib",
         ROOT / "CITATION.cff",
         ROOT / "submission" / "COVER_LETTER_IEEE.md",
         ROOT / "submission" / "DECLARATIONS_AND_METADATA.md",
@@ -105,15 +174,18 @@ def main() -> None:
 
     for fp in targets:
         orig = fp.read_text()
-        updated = _apply_replacements(orig, profile, is_tex=fp.suffix in (".tex", ".bib"))
+        updated = _apply_replacements(orig, effective_profile, suffix=fp.suffix)
+        leftovers = _find_leftover_placeholders(updated, suffix=fp.suffix)
+        if leftovers:
+            raise RuntimeError(f"Unresolved placeholder(s) remaining in {fp.relative_to(ROOT)}: {leftovers}")
         changed = updated != orig
         print(f"{'[DRY-RUN] ' if args.dry_run else ''}{'UPDATED' if changed else 'UNCHANGED'}: {fp.relative_to(ROOT)}")
         if changed and not args.dry_run:
             fp.write_text(updated)
 
     if args.build and not args.dry_run:
-        subprocess.run([sys.executable, str(ROOT / "src" / "build_submission_bundle.py")], check=True)
-        subprocess.run([sys.executable, str(ROOT / "src" / "verify_paper.py")], check=True)
+        subprocess.run([sys.executable, "-B", str(ROOT / "src" / "build_submission_bundle.py")], check=True)
+        subprocess.run([sys.executable, "-B", str(ROOT / "src" / "verify_paper.py")], check=True)
 
 
 if __name__ == "__main__":

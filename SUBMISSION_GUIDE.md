@@ -12,21 +12,29 @@
 ## 一、投前 1 分钟一键替换个人实名信息（推荐流程）
 
 **方法 A（推荐，一条命令自动替换全部文件并重编全部 PDF）：**
-1. 复制模板文件并填写真实个人信息：
+1. 可先用模板干跑预检全部 9 个目标文件（不改盘上文件）：
+   ```sh
+   python3 -B src/apply_author_info.py --profile submission/author_profile.template.json --dry-run
+   ```
+2. 复制模板文件并填写真实个人信息：
    ```sh
    cp submission/author_profile.template.json submission/author_profile.json
    ```
    只需修改里面的真实姓名、院系/学校/邮编、邮箱、ORCID 与基金说明（提交前注意勿将含个人邮箱的 `author_profile.json` 误推送或按需清理）。
-2. 运行一键写入 + 全套编译与一致性验收命令：
+3. 运行一键写入 + 全套编译与一致性验收命令（可先加 `--dry-run` 预检）：
    ```sh
    python3 -B src/apply_author_info.py --profile submission/author_profile.json --build
    git add -A && git commit -m "chore: populate author and affiliation metadata" && git push origin main
    ```
 
 **方法 B（手工检索 `TODO(PERSONAL_INFO)`）：**
-全局检索 `TODO(PERSONAL_INFO)` 亦可定位所有占位，对应文件包括 [`manuscript/main.tex`](manuscript/main.tex)、[`manuscript/supplementary.tex`](manuscript/supplementary.tex)、[`manuscript/references.bib`](manuscript/references.bib)、[`CITATION.cff`](CITATION.cff) 与 [`submission/`](submission/) 内的 Cover Letter 源码。
+全局检索 `TODO(PERSONAL_INFO)` 亦可定位所有占位，对应文件包括 [`manuscript/main.tex`](manuscript/main.tex)、[`manuscript/supplementary.tex`](manuscript/supplementary.tex)、[`CITATION.cff`](CITATION.cff) 与 [`submission/`](submission/) 内的声明及 Cover Letter 源码。
 
 改完上述信息后，[`submission/IEEE_LaTeX_Source_Submission.zip`](submission/) 会由 `src/build_submission_bundle.py` 自动刷新（含 `main.tex`、`supplementary.tex`、`references.bib`、全部图/表，直接传 ScholarOne TeX Source 包即可）。
+
+> **投稿前本地终验与 CI 门禁说明**：
+> - **重建并校验源码压缩包**：投稿前务必在本地依次运行 `python3 -B src/build_submission_bundle.py` 与 `python3 -B src/verify_paper.py`。当磁盘存在 `submission/IEEE_LaTeX_Source_Submission.zip` 时，`verify_paper.py` 会自动核验必须条目（`main.tex`、`supplementary.tex`、`references.bib`、`tables/p2_stab2_multiview_datasets.tex`）、确认其与 `manuscript/main.tex` 及 `manuscript/supplementary.tex` 字节完全一致、清除任何历史遗留/已排除基准文件，并核查全部 7 份 `.log` 文件零警告/零报错。
+> - **GitHub Actions CI（[`.github/workflows/ci.yml`](.github/workflows/ci.yml)）**：每次向 `main` 推送或发起 PR 时会在 `ubuntu-latest`（Python 3.12 + CPU PyTorch）自动执行 `python -B tests/smoke_test.py` 与 `python -B src/verify_paper.py`。在无 gitignored `.log`/`.zip` 构建产物的全新克隆中，`verify_paper.py` 会自动进入 CI-clone 模式，继续强制校对 PDF SHA-256、精确页数（正文 `9` 页 / 补充材料 `6` 页）、全部 CSV 指标及独立性/纯净度守卫。
 
 ---
 

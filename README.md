@@ -21,6 +21,7 @@ Standalone 9-page IEEE Transactions manuscript (100% self-contained control-theo
 - `colab_cl_vssc_benchmark.ipynb`: Self-contained 7-cell reproduction notebook mirroring `src/cl_vssc.py`, `src/baselines.py`, and `src/multiview_loader.py`.
 - `src/`: Closed-loop solvers (`cl_vssc.py`), baselines (`baselines.py`), multi-view & CITE-seq data/benchmark runners (`multiview_loader.py`, `run_v2_multiview_suite.py`, `run_v2_singlecell_suite.py`, `run_v3_upgrades.py`, `run_v4_a100_control_upgrades.py`), Propositions 1–3 tightness & standalone 10-seed CUDA $N=200\text{k}$ L4 runners (`run_v5_rigor_diagnostics.py`, `run_v5_l4_200k_multiseed.py`), figure/table generator (`make_assets.py`), submission compiler (`build_submission_bundle.py`), and consistency checker (`verify_paper.py`).
 - `tests/smoke_test.py`: Offline regression verification suite.
+- `.github/workflows/ci.yml`: Automated GitHub Actions CI (`ubuntu-latest`, Python 3.12, CPU PyTorch wheel) running `tests/smoke_test.py` and `src/verify_paper.py` on every push and pull request to `main`.
 
 ---
 
@@ -59,6 +60,9 @@ python3 -B src/build_submission_bundle.py
 python3 -B tests/smoke_test.py
 python3 -B src/verify_paper.py
 ```
+
+- **Automated GitHub Actions CI (`.github/workflows/ci.yml`) & CI-Safe `verify_paper.py`**: Every push or pull request to `main` installs CPU dependencies and runs `python -B tests/smoke_test.py` followed by `python -B src/verify_paper.py`. On fresh repository clones where gitignored LaTeX `.log` and `.zip` build artifacts are absent, `src/verify_paper.py` still enforces PDF SHA-256 identity and exact page counts (`9` main pages + `6` supplementary pages), CSV/metric consistency, and standalone cleanliness checks; whenever local `manuscript/*.log` or `submission/*.log` files exist on disk, it also strictly enforces zero warnings/errors.
+- **Pre-Submission Source Archive Check**: Always run `python3 -B src/build_submission_bundle.py && python3 -B src/verify_paper.py` locally before uploading to ScholarOne / Editorial Manager. When `submission/IEEE_LaTeX_Source_Submission.zip` exists on disk, `verify_paper.py` inspects the archive to confirm required LaTeX sources (`main.tex`, `supplementary.tex`, `references.bib`, `tables/p2_stab2_multiview_datasets.tex`), exact byte-for-byte parity with `manuscript/main.tex` and `manuscript/supplementary.tex`, and zero legacy/excluded benchmark artifacts.
 
 ---
 

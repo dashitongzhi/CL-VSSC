@@ -7,6 +7,7 @@ import hashlib
 import json
 import re
 from pathlib import Path
+import zipfile
 import numpy as np
 import pandas as pd
 from scipy.stats import wilcoxon
@@ -108,6 +109,7 @@ def main() -> None:
         ("STUDY_GUIDE_CN.md", 3000),
         ("SUBMISSION_GUIDE.md", 1500),
         (".gitignore", 100),
+        (".github/workflows/ci.yml", 150),
         ("LICENSE", 500),
         ("requirements.txt", 40),
         ("CITATION.cff", 200),
@@ -149,8 +151,13 @@ def main() -> None:
     assert main_pages == 9, f"Expected 9-page main.pdf, got {main_pages}"
     assert supp_pages == 6, f"Expected 6-page supplementary.pdf, got {supp_pages}"
 
-    for log_name in ("main.log", "supplementary.log"):
-        log_text = (MS_DIR / log_name).read_text(errors="ignore")
+    ms_log_candidates = sorted({MS_DIR / "main.log", MS_DIR / "supplementary.log", *MS_DIR.glob("*.log")})
+    checked_ms_logs = 0
+    for log_path in ms_log_candidates:
+        if not log_path.is_file():
+            continue
+        checked_ms_logs += 1
+        log_text = log_path.read_text(errors="ignore")
         for bad in [
             "Undefined control sequence",
             "Reference `",
@@ -165,9 +172,13 @@ def main() -> None:
             "! Emergency stop",
             "! LaTeX Error",
         ]:
-            assert bad not in log_text, f"Found {bad!r} in manuscript/{log_name}"
+            assert bad not in log_text, f"Found {bad!r} in manuscript/{log_path.name}"
 
+    checked_sub_logs = 0
     for sub_log in sorted((ROOT / "submission").glob("*.log")):
+        if not sub_log.is_file():
+            continue
+        checked_sub_logs += 1
         slog = sub_log.read_text(errors="ignore")
         for bad in [
             "Undefined control sequence",
@@ -180,6 +191,37 @@ def main() -> None:
             "! LaTeX Error",
         ]:
             assert bad not in slog, f"Found {bad!r} in {sub_log}"
+
+    zip_path = ROOT / "submission" / "IEEE_LaTeX_Source_Submission.zip"
+    checked_zip = False
+    if zip_path.is_file():
+        checked_zip = True
+        with zipfile.ZipFile(zip_path, "r") as zf:
+            zip_names = set(zf.namelist())
+            req_zip_entries = {
+                "main.tex",
+                "supplementary.tex",
+                "references.bib",
+                "tables/p2_stab2_multiview_datasets.tex",
+            }
+            missing_zip = sorted(req_zip_entries - zip_names)
+            assert not missing_zip, f"Missing required entries in {zip_path.name}: {missing_zip}"
+            for entry_name in sorted(zip_names):
+                low_name = entry_name.lower()
+                assert "tcga" not in low_name and "p2_stab2_tcga_cohorts" not in low_name, (
+                    f"Forbidden TCGA entry name in {zip_path.name}: {entry_name}"
+                )
+                if not entry_name.endswith("/") and not low_name.endswith((".pdf", ".png", ".jpg", ".jpeg")):
+                    entry_text = zf.read(entry_name).decode("utf-8", errors="ignore").lower()
+                    assert "tcga" not in entry_text and "p2_stab2_tcga_cohorts" not in entry_text, (
+                        f"Forbidden TCGA content in {zip_path.name}:{entry_name}"
+                    )
+            assert zf.read("main.tex") == (MS_DIR / "main.tex").read_bytes(), (
+                f"{zip_path.name}:main.tex differs from manuscript/main.tex"
+            )
+            assert zf.read("supplementary.tex") == (MS_DIR / "supplementary.tex").read_bytes(), (
+                f"{zip_path.name}:supplementary.tex differs from manuscript/supplementary.tex"
+            )
 
     summary = pd.read_csv(RES2_DIR / "dataset_summary_v2.csv")
     bench = pd.read_csv(RES2_DIR / "multiview_benchmark_v2.csv")
@@ -528,9 +570,16 @@ def main() -> None:
         doc_txt = doc_fp.read_text()
         assert not any(tok in doc_txt for tok in bad_local_prefixes), f"Hardcoded local path in {doc_fp}"
 
+    log_desc = (
+        f"{checked_ms_logs} manuscript + {checked_sub_logs} submission zero-warning logs"
+        if (checked_ms_logs or checked_sub_logs)
+        else "CI-clone mode (no local .log files)"
+    )
+    zip_desc = "source zip verified" if checked_zip else "source zip not present"
     print(
         f"PAPER2_VERIFICATION_PASSED | PDF SHA-256={h1[:16]}... | "
-        "9 v2 + 11 v3 + 12 v4 files, 7 figs, 8 tabs, notebook AST, zero-warning logs, docs, standalone guard, zero-TCGA & zero-MAVS check, and CSV claims verified."
+        f"9 v2 + 11 v3 + 12 v4 files, 7 figs, 8 tabs, notebook AST, {log_desc}, {zip_desc}, "
+        "docs, standalone guard, zero-TCGA & zero-MAVS check, and CSV claims verified."
     )
 
 
